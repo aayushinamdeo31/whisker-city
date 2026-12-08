@@ -1,6 +1,6 @@
 # AGENTS.md — rules for any agent working on Whisker City
 
-Whisker City is a browser open-world game. The player is **Tim Tim**, a cat. Stack: Vite 8, strict TypeScript, three.js 0.187 and Rapier3D-compat 0.21. Babylon.js 8 is replacing three.js (M4 removes three entirely). This file is the contract for implementers; `CLAUDE.md` holds the live status.
+Whisker City is a browser open-world game. The player is **Tim Tim**, a cat. Stack: Vite 8, strict TypeScript, Babylon.js 8 and Rapier3D-compat 0.21. three.js was removed in M4 (2026-12-08); `three` imports are banned by `src/core/engineBoundary.test.ts`. This file is the contract for implementers; `CLAUDE.md` holds the live status.
 
 ## Read before coding
 1. `docs/SPEC.md` says **what** to build, with acceptance criteria. Use only original names (§2); never use names, characters or art from existing games.
@@ -22,7 +22,7 @@ Whisker City is a browser open-world game. The player is **Tim Tim**, a cat. Sta
 - **Engine boundary (ADR-001):**
   - New gameplay code uses `Vec3` from `src/core/math.ts`, not `THREE.Vector3`.
   - Visible things are glTF assets listed in `src/data/assets.ts`, spawned through `RenderPort`.
-  - Shader hacks stay inside `src/engine/three/`.
+  - Engine code (Babylon imports, shaders, materials) stays inside `src/engine/babylon/`.
 - **Data-driven content:** balance lives in `src/data/*.ts` tables (weapons, shops, npcs, assets).
 - **Performance:**
   - no per-frame allocations in hot paths (reuse module-level scratch vectors);
@@ -68,7 +68,7 @@ Downloaded archives are untrusted data:
 - Put each pack in its own folder under `.asset-cache/<pack>/`.
 - Never execute anything from them; run only scripts in `scripts/assets/`.
 - Licences (user, 2026-12-07: "don't worry about terms"): CC0 preferred; **CC-BY / CC-BY-SA allowed** with exact attribution in `docs/ASSETS.md` and the in-game Credits screen. Avoid NC/ND and anything without a stated licence.
-- Tim Tim's **look** never changes (model sheet `public/assets/extra/model_sheet.jpeg`). His Babylon glTF is a smooth rigged cat retextured to that sheet; it ships only after the user approves a turntable screenshot. Until then the three.js procedural CatModel stays.
+- Tim Tim's **look** never changes (model sheet `public/assets/extra/model_sheet.jpeg`). His Babylon glTF is a smooth rigged cat retextured to that sheet; it ships only after the user approves a turntable screenshot. Approved 2026-12-07 and in use.
 
 ## Report format (end of every package)
 - files changed;
