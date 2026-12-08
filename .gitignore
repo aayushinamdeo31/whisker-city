@@ -1,0 +1,12 @@
+node_modules
+dist
+.venv
+__pycache__
+.asset-cache/
+test-results/
+playwright-report/
+*.log
+.claude/settings.local.json
+.env*
+# saved HTML login page, not audio — never commit or publish
+public/assets/audio/soundtrack.mpeg

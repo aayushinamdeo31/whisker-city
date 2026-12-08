@@ -1,0 +1,34 @@
+<!doctype html><html><body style="margin:0;background:#9aa8b8"><canvas id="c"></canvas>
+<script type="module">
+// Dev-only GLB viewer for asset work. ?glb=<url>&clip=<name>&t=<sec>&yaw=<deg>&pitch=<deg>&zoom=<f>&flat=1
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+const q = new URLSearchParams(location.search);
+const W = +(q.get('w') ?? 640), H = +(q.get('h') ?? 480);
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+r.setSize(W, H); r.outputColorSpace = THREE.SRGBColorSpace;
+const sc = new THREE.Scene(); sc.background = new THREE.Color(q.get('bg') ?? '#b9c4d0');
+sc.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; sc.environmentIntensity = 0.7;
+sc.add(new THREE.HemisphereLight(0xffffff, 0x667788, 0.9));
+const d = new THREE.DirectionalLight(0xffffff, 1.8); d.position.set(2, 4, 3); sc.add(d);
+const gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder);
+gl.load(q.get('glb'), (g) => {
+  const root = g.scene; sc.add(root);
+  if (q.get('clip') && g.animations.length) {
+    const clip = g.animations.find((c) => c.name === q.get('clip'));
+    if (clip) { const m = new THREE.AnimationMixer(root); m.clipAction(clip).play(); m.setTime(+(q.get('t') ?? 0)); }
+  }
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3(); root.traverse((o) => { if (o.isSkinnedMesh) { o.skeleton.update(); o.computeBoundingBox(); box.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); } else if (o.isMesh) box.expandByObject(o); });
+  const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3()); let R = Math.max(s.x, s.y, s.z) * (+(q.get('zoom') ?? 1.5));
+  if (q.get('look')) { const l = q.get('look').split(',').map(Number); c.set(l[0], l[1], l[2]); R = +q.get('dist'); }
+  const yaw = THREE.MathUtils.degToRad(+(q.get('yaw') ?? 35)), pit = THREE.MathUtils.degToRad(+(q.get('pitch') ?? 12));
+  const cam = new THREE.PerspectiveCamera(30, W / H, 0.01, 100);
+  cam.position.set(c.x + R * Math.sin(yaw) * Math.cos(pit), c.y + R * Math.sin(pit), c.z + R * Math.cos(yaw) * Math.cos(pit)); cam.lookAt(c);
+  if (q.get('novc')) root.traverse((o) => { if (o.isMesh) { o.material.vertexColors = false; o.material.needsUpdate = true; } });
+  if (q.get('noskin')) root.traverse((o) => { if (o.isSkinnedMesh) { o.bindMode; o.skeleton = new THREE.Skeleton(o.skeleton.bones.map(() => new THREE.Bone())); } });
+  window.__sc = sc; window.__cam = cam; r.render(sc, cam); window.__info = { size: s.toArray(), center: c.toArray(), clips: g.animations.map((a) => a.name) }; window.__ready = true;
+}, undefined, (e) => { window.__err = String(e); window.__ready = true; });
+</script></body></html>

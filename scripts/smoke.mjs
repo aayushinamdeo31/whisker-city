@@ -1,0 +1,32 @@
+import { chromium } from 'playwright';
+// usage: node scripts/smoke.mjs [out.png] [--engine babylon] [--query "quality=high&test=1"]; PW_GPU=1 uses the real GPU
+const argv = process.argv.slice(2);
+const opt = (name) => { const i = argv.indexOf(`--${name}`); return i >= 0 ? argv[i + 1] : null; };
+const flagValues = new Set(['--engine', '--query'].flatMap((f) => { const i = argv.indexOf(f); return i >= 0 ? [argv[i + 1]] : []; }));
+const outPath = argv.find((a) => !a.startsWith('--') && !flagValues.has(a));
+const engineParam = opt('engine');
+const extra = opt('query');
+const qs = [engineParam ? `engine=${engineParam}` : null, extra].filter(Boolean).join('&');
+const gpu = process.env.PW_GPU === '1';
+const b = await chromium.launch({ args: gpu ? ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=default'] : ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
+const errs = [];
+p.on('pageerror', e => errs.push('pageerror: ' + e.message));
+p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+await p.goto('http://localhost:5173/' + (qs ? `?${qs}` : ''));
+const t0 = Date.now();
+await p.waitForFunction(() => /ready|failed/i.test(document.body.innerText), null, { timeout: 90000 }).catch(() => {});
+console.log('load ms', Date.now() - t0, '| text:', (await p.innerText('body')).slice(0, 200).replace(/\n/g, ' '));
+await p.click('#start-btn', { force: true, timeout: 5000 }).catch(e => console.log('no start btn', e.message));
+await p.waitForTimeout(2500);
+const s0 = await p.evaluate(() => { const w = window.__whisker; return w ? { pos: w.cat?.pos && [w.cat.pos.x, w.cat.pos.z], calls: w.engine?.drawCalls } : null; });
+console.log('state', JSON.stringify(s0));
+await p.keyboard.down('KeyW'); await p.waitForTimeout(1500); await p.keyboard.up('KeyW');
+let maxY = 0; await p.keyboard.down('Space');
+for (let i = 0; i < 30; i++) { await p.waitForTimeout(33); maxY = Math.max(maxY, await p.evaluate(() => window.__whisker?.cat?.pos?.y ?? 0)); }
+await p.keyboard.up('Space');
+const s1 = await p.evaluate(() => { const w = window.__whisker; return { pos: [w.cat.pos.x, w.cat.pos.z], fps: w.fps }; });
+console.log('after move', JSON.stringify(s1), 'jump apex', maxY.toFixed(2));
+await p.screenshot({ path: outPath || '/tmp/claude-1000/s/529939876181/scratchpad/shot.png' });
+console.log('errors', errs.slice(0, 10));
+await b.close();

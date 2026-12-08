@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#2b2d42" />
+    <title>Whisker City</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%88%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <canvas id="game" tabindex="0"></canvas>
+
+    <!-- ============================ SPLASH ============================ -->
+    <div id="splash">
+      <div id="splash-poster"></div>
+      <div id="splash-shade"></div>
+
+      <div id="promo-card" class="hidden">
+        <video id="promo-video" muted loop playsinline preload="auto"></video>
+        <span id="promo-label">Tim Tim: live from the alley</span>
+      </div>
+      <button id="promo-toggle" type="button" aria-pressed="true" title="Show or hide the promo preview">▶ Promo</button>
+
+      <div id="splash-bottom">
+        <div id="loading">
+          <div id="load-track"><div id="load-bar"></div></div>
+          <div id="load-text">Loading… 0%</div>
+        </div>
+        <div id="menu-summary" class="hidden"></div>
+        <button id="start-btn" type="button" disabled>GAME START</button>
+        <button id="newgame-btn" type="button" class="hidden">NEW GAME</button>
+        <div id="controls-help">
+          <span><b>WASD</b> move</span><span><b>Shift</b> sprint</span><span><b>Space</b> jump</span>
+          <span><b>LMB</b>/<b>J</b> attack</span><span><b>E</b> interact</span><span><b>1-5</b>/<b>Wheel</b> weapons</span>
+          <span><b>G</b> bomb</span><span><b>C</b> box</span><span><b>F</b> car</span>
+          <span><b>Q</b>/<b>R</b> camera</span><span><b>H</b> horn</span><span><b>P</b> pause</span>
+        </div>
+        <div id="load-warnings"></div>
+      </div>
+    </div>
+
+    <!-- ============================== HUD ============================== -->
+    <div id="hud" class="hidden">
+      <div id="hud-tl">
+        <div id="cat-name">TIM TIM</div>
+        <div class="bar-row">
+          <img id="icon-heart" alt="health" />
+          <div class="bar-track hp"><div id="hp-fill" class="bar-fill"></div><div class="bar-ticks"></div></div>
+        </div>
+        <div id="armor-row" class="hidden"><div class="bar-track ar"><div id="ar-fill" class="bar-fill"></div></div></div>
+        <div class="bar-row">
+          <img id="icon-bolt" alt="stamina" />
+          <div class="bar-track st"><div id="st-fill" class="bar-fill"></div><div class="bar-ticks"></div></div>
+        </div>
+      </div>
+
+      <div id="hud-tr">
+        <div id="stars"></div>
+        <div id="counters">
+          <div class="counter" id="fish-counter"><span id="fish-count">0</span></div>
+          <div class="counter" id="bone-counter"><span id="score-count">0</span></div>
+        </div>
+        <div id="weapon-panel" class="hidden"><span id="weapon-icon"></span><span id="weapon-name"></span><span id="weapon-ammo"></span></div>
+      </div>
+
+      <div id="mission-panel" class="hidden">
+        <div id="mission-title"></div>
+        <div id="mission-text"></div>
+        <div id="mission-timer"></div>
+      </div>
+
+      <div id="wanted-banner" class="hidden">WANTED</div>
+      <div id="toast"></div>
+      <div id="hint"></div>
+
+      <div id="hud-bl">
+        <canvas id="minimap" width="440" height="440"></canvas>
+        <img id="minimap-bezel" alt="" />
+        <div id="clock" class="hidden"></div>
+      </div>
+
+      <div id="district-banner"></div>
+      <div id="prompt" class="hidden"></div>
+      <div id="reticle" class="hidden"></div>
+      <div id="flash"></div>
+    </div>
+
+    <!-- ======================= TOUCH CONTROLS ======================= -->
+    <div id="touch" class="hidden">
+      <div id="joystick"><div id="joystick-knob"></div></div>
+      <div id="touch-buttons">
+        <button type="button" data-act="jump">JUMP</button>
+        <button type="button" data-act="fire">FIRE</button>
+        <button type="button" data-act="sprint">SPRINT</button>
+        <button type="button" data-act="weapon">WPN</button>
+        <button type="button" data-act="interact">USE</button>
+        <button type="button" data-act="box">BOX</button>
+        <button type="button" data-act="car">CAR</button>
+        <button type="button" data-act="horn">HORN</button>
+      </div>
+    </div>
+
+    <div id="pause" class="hidden">
+      <div id="pause-card" role="dialog" aria-label="Paused">
+        <h2>PAUSED</h2>
+        <button type="button" data-pause="resume">RESUME</button>
+        <button type="button" data-pause="save">SAVE</button>
+        <button type="button" data-pause="new">NEW GAME</button>
+        <div id="pause-confirm" class="hidden">
+          <span>Erase progress and start over?</span>
+          <button type="button" data-pause="new-yes">YES, START OVER</button>
+          <button type="button" data-pause="new-no">CANCEL</button>
+        </div>
+        <label id="quality-row">Quality
+          <select id="quality-select">
+            <option value="auto">Auto</option><option value="low">Low</option>
+            <option value="medium">Medium</option><option value="high">High</option>
+          </select>
+        </label>
+        <small>Press P to resume</small>
+      </div>
+    </div>
+
+    <div id="panel" class="hidden" role="dialog" aria-modal="true">
+      <div id="panel-card"><h2 id="panel-title"></h2><div id="panel-list" role="listbox"></div><small>Arrows + Enter &middot; Esc to close</small></div>
+    </div>
+
+    <div id="death" class="hidden"><div id="death-title"></div><div id="death-detail"></div></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

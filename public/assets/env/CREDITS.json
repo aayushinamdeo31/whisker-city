@@ -1,0 +1,79 @@
+[
+ {
+  "file": "env/sunny_day_1k.hdr",
+  "polyhaven": "kloofendal_48d_partly_cloudy_puresky",
+  "name": "Kloofendal 48d Partly Cloudy (Pure Sky)",
+  "authors": [
+   "Greg Zaal",
+   "Jarod Guest"
+  ],
+  "licence": "CC0 1.0",
+  "page": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky"
+ },
+ {
+  "file": "env/sunset_1k.hdr",
+  "polyhaven": "belfast_sunset_puresky",
+  "name": "Belfast Sunset (Pure Sky)",
+  "authors": [
+   "Greg Zaal",
+   "Dimitrios Savva",
+   "Jarod Guest"
+  ],
+  "licence": "CC0 1.0",
+  "page": "https://polyhaven.com/a/belfast_sunset_puresky"
+ },
+ {
+  "file": "env/night_city_1k.hdr",
+  "polyhaven": "shanghai_bund",
+  "name": "Shanghai Bund",
+  "authors": [
+   "Greg Zaal"
+  ],
+  "licence": "CC0 1.0",
+  "page": "https://polyhaven.com/a/shanghai_bund"
+ },
+ {
+  "file": "texture/ph/asphalt_{diff,nor_gl,rough}.webp",
+  "polyhaven": "asphalt_02",
+  "name": "Asphalt 02",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "licence": "CC0 1.0",
+  "page": "https://polyhaven.com/a/asphalt_02",
+  "note": "normal map is the OpenGL (nor_gl) variant"
+ },
+ {
+  "file": "texture/ph/concrete_{diff,nor_gl,rough}.webp",
+  "polyhaven": "brushed_concrete_03",
+  "name": "Brushed Concrete 03",
+  "authors": [
+   "Amal Kumar"
+  ],
+  "licence": "CC0 1.0",
+  "page": "https://polyhaven.com/a/brushed_concrete_03",
+  "note": "normal map is the OpenGL (nor_gl) variant"
+ },
+ {
+  "file": "texture/ph/sand_{diff,nor_gl,rough}.webp",
+  "polyhaven": "coast_sand_01",
+  "name": "Coast Sand 01",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "licence": "CC0 1.0",
+  "page": "https://polyhaven.com/a/coast_sand_01",
+  "note": "normal map is the OpenGL (nor_gl) variant"
+ },
+ {
+  "file": "texture/ph/grass_{diff,nor_gl,rough}.webp",
+  "polyhaven": "grass_path_2",
+  "name": "Grass Path 2",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "licence": "CC0 1.0",
+  "page": "https://polyhaven.com/a/grass_path_2",
+  "note": "normal map is the OpenGL (nor_gl) variant"
+ }
+]

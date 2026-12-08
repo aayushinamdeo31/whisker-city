@@ -1,0 +1,155 @@
+{
+  "sprites/cat/action_box_hide.png": {
+    "w": 512,
+    "h": 405
+  },
+  "sprites/cat/action_drive_car.png": {
+    "w": 512,
+    "h": 337
+  },
+  "sprites/cat/action_jump.png": {
+    "w": 512,
+    "h": 363
+  },
+  "sprites/cat/action_sprint.png": {
+    "w": 512,
+    "h": 317
+  },
+  "sprites/cat/action_swipe.png": {
+    "w": 512,
+    "h": 510
+  },
+  "sprites/cat/walk_front_1.png": {
+    "w": 304,
+    "h": 512
+  },
+  "sprites/cat/walk_rear.png": {
+    "w": 214,
+    "h": 512
+  },
+  "sprites/cat/walk_side_1.png": {
+    "w": 385,
+    "h": 512
+  },
+  "sprites/cat/walk_side_2.png": {
+    "w": 508,
+    "h": 512
+  },
+  "sprites/npcs_vehicles/car_convertible_red.png": {
+    "w": 512,
+    "h": 309
+  },
+  "sprites/npcs_vehicles/car_police_cruiser.png": {
+    "w": 512,
+    "h": 343
+  },
+  "sprites/npcs_vehicles/npc_bulldog_cop.png": {
+    "w": 303,
+    "h": 512
+  },
+  "sprites/world_collectibles/building_fish_diner.png": {
+    "w": 768,
+    "h": 685
+  },
+  "sprites/world_collectibles/building_paw_store.png": {
+    "w": 768,
+    "h": 654
+  },
+  "sprites/world_collectibles/item_golden_fish.png": {
+    "w": 512,
+    "h": 419
+  },
+  "sprites/world_collectibles/item_milk_carton.png": {
+    "w": 344,
+    "h": 512
+  },
+  "sprites/world_collectibles/item_yarn_ball.png": {
+    "w": 500,
+    "h": 512
+  },
+  "sprites/world_collectibles/prop_palm_tree.png": {
+    "w": 427,
+    "h": 512
+  },
+  "textures/roads/road_corner.png": {
+    "w": 512,
+    "h": 512
+  },
+  "textures/roads/road_intersection.png": {
+    "w": 512,
+    "h": 512
+  },
+  "textures/roads/road_straight.png": {
+    "w": 512,
+    "h": 512
+  },
+  "textures/roads/road_tjunction.png": {
+    "w": 512,
+    "h": 512
+  },
+  "ui/hud_star.png": {
+    "w": 128,
+    "h": 123,
+    "atlas": [
+      696,
+      122,
+      901,
+      319
+    ]
+  },
+  "ui/hud_minimap_bezel.png": {
+    "w": 500,
+    "h": 512,
+    "atlas": [
+      417,
+      394,
+      1182,
+      1178
+    ]
+  },
+  "ui/minimap_geometry": {
+    "cx": 0.4993464052287582,
+    "cy": 0.5459183673469388,
+    "r": 0.3843137254901961
+  },
+  "ui/hud_heart.png": {
+    "w": 128,
+    "h": 113,
+    "atlas": [
+      405,
+      1243,
+      548,
+      1370
+    ]
+  },
+  "ui/hud_bolt.png": {
+    "w": 94,
+    "h": 128,
+    "atlas": [
+      425,
+      1385,
+      535,
+      1534
+    ]
+  },
+  "ui/hud_bone_counter.png": {
+    "w": 256,
+    "h": 152,
+    "atlas": [
+      78,
+      1363,
+      373,
+      1538
+    ]
+  },
+  "ui/hud_fish_counter.png": {
+    "w": 256,
+    "h": 95,
+    "atlas": [
+      1242,
+      1403,
+      1521,
+      1507
+    ]
+  }
+}
