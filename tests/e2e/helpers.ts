@@ -48,10 +48,9 @@ export async function startFromSplash(page: Page): Promise<void> {
 }
 
 /** Query string for fast deterministic runs (LLD §12.2): low quality, seeded RNG, loop paused (use advance()). */
-/** ENGINE=babylon runs the whole suite on the Babylon adapter (adds `engine=babylon` to every URL). */
-export const ENGINE = process.env.ENGINE ?? 'three';
-const ENGINE_QS = ENGINE === 'three' ? '' : `&engine=${ENGINE}`;
-export const TEST_QS = `?test=1&step=fixed${ENGINE_QS}`;
+/** Babylon is the only engine (M4). Kept only so boot.spec.ts (M3c-owned draw-call test) still compiles; remove its use there. */
+export const ENGINE = 'babylon' as const;
+export const TEST_QS = '?test=1&step=fixed';
 
 /** Step the simulation `seconds` of game time at 1/60 and render once. Returns game time. */
 export function advance(page: Page, seconds: number): Promise<number> {
@@ -81,7 +80,7 @@ export async function bootGame(page: Page, opts: BootOptions = {}): Promise<Boot
 			}
 		});
 	}
-	await page.goto(DEV_URL + (opts.query ? opts.query + ENGINE_QS : TEST_QS));
+	await page.goto(DEV_URL + (opts.query ?? TEST_QS));
 	await waitReady(page);
 	if (opts.start !== false) await startFromSplash(page);
 	return { errors };

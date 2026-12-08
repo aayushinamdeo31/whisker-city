@@ -1,12 +1,11 @@
 import { chromium } from 'playwright';
-// usage: node scripts/smoke.mjs [out.png] [--engine babylon] [--query "quality=high&test=1"]; PW_GPU=1 uses the real GPU
+// usage: node scripts/smoke.mjs [out.png] [--query "quality=high&test=1"]; PW_GPU=1 uses the real GPU
 const argv = process.argv.slice(2);
 const opt = (name) => { const i = argv.indexOf(`--${name}`); return i >= 0 ? argv[i + 1] : null; };
-const flagValues = new Set(['--engine', '--query'].flatMap((f) => { const i = argv.indexOf(f); return i >= 0 ? [argv[i + 1]] : []; }));
+const flagValues = new Set(['--query'].flatMap((f) => { const i = argv.indexOf(f); return i >= 0 ? [argv[i + 1]] : []; }));
 const outPath = argv.find((a) => !a.startsWith('--') && !flagValues.has(a));
-const engineParam = opt('engine');
 const extra = opt('query');
-const qs = [engineParam ? `engine=${engineParam}` : null, extra].filter(Boolean).join('&');
+const qs = extra ?? '';
 const gpu = process.env.PW_GPU === '1';
 const b = await chromium.launch({ args: gpu ? ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=default'] : ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
