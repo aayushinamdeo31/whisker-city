@@ -3,27 +3,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Engine boundary (ADR-001 / ADR-002): only `src/engine/three/` may import 'three', only `src/engine/babylon/`
- * may import '@babylonjs/*'. M1b: only the world procedural builders below remain (they are replaced in M3/M4).
- * The list may only SHRINK: never add a file; use RenderPort / CharacterPort / FxPort instead.
+ * Engine boundary (ADR-001 / ADR-002, final since M4): nothing in `src/` may import 'three' (the engine was removed),
+ * and '@babylonjs/*' is confined to `src/engine/babylon/`. `LEGACY_ALLOW` is empty and stays empty.
  */
-export const LEGACY_ALLOW: readonly string[] = [
-  // world procedural builders (three scene construction; replaced by CityLayout + glTF in M3, deleted in M4)
-  'src/world/AmbientTraffic.ts',
-  'src/world/AssetKit.ts',
-  'src/world/Batches.ts',
-  'src/world/CityBuilder.ts',
-  'src/world/Coast.ts',
-  'src/world/Grass.ts',
-  'src/world/OceanSystem.ts',
-  'src/world/PalmTrees.ts',
-  'src/world/RoadGraph.ts',
-  'src/world/Sidewalks.ts',
-  'src/world/StreetFurniture.ts',
-  'src/world/VegetationSystem.ts',
-  'src/world/WindowFrames.ts',
-  'src/world/WorldObjects.ts',
-];
+export const LEGACY_ALLOW: readonly string[] = [];
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const n of readdirSync(dir)) {
@@ -48,15 +31,12 @@ const isBabylon = (s: string): boolean => s.startsWith('@babylonjs/');
 describe('engine import boundary', () => {
   const files = walk('src');
 
-  it('only src/engine/three/ (plus the shrinking LEGACY_ALLOW list) imports three', () => {
-    const importers = files.filter((f) => imports(readFileSync(f, 'utf8')).some(isThree));
-    const offenders = importers.filter((f) => !f.startsWith('src/engine/three/') && !LEGACY_ALLOW.includes(f));
-    expect(offenders).toEqual([]);
+  it('no file under src/ imports three', () => {
+    expect(files.filter((f) => imports(readFileSync(f, 'utf8')).some(isThree))).toEqual([]);
   });
 
-  it('LEGACY_ALLOW has no stale entries (remove files that no longer import three)', () => {
-    const importers = new Set(files.filter((f) => imports(readFileSync(f, 'utf8')).some(isThree)));
-    expect(LEGACY_ALLOW.filter((f) => !importers.has(f))).toEqual([]);
+  it('LEGACY_ALLOW is empty', () => {
+    expect(LEGACY_ALLOW).toEqual([]);
   });
 
   it('only src/engine/babylon/ imports @babylonjs/*', () => {

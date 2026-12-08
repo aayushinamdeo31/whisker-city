@@ -3,7 +3,7 @@ import type { Material } from '@babylonjs/core/Materials/material';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { CollisionSystem } from '../../systems/CollisionSystem';
 import type { CityLayout, Placement } from '../../world/layout/types';
-import { placement } from '../three/assetMath';
+import { placement } from '../shared/assetMath';
 import type { BabylonRenderPort } from './BabylonRenderPort';
 import { extractParts, placementMatrix, type PartGeo } from './city/geometry';
 import { MergeBucket } from './city/MergeBucket';

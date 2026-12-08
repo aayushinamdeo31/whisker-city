@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import { V3 } from '../../core/math';
 import { describe, expect, it } from 'vitest';
 import { WantedBridge } from './WantedBridge';
 import { CrimeLedger, crimeStars } from './WantedRules';
@@ -16,7 +16,7 @@ function make() {
   });
   return { s, b };
 }
-const P = new THREE.Vector3();
+const P = new V3();
 
 describe('crime values (SPEC F3)', () => {
   it('matches the table', () => {

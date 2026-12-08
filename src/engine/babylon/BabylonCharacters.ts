@@ -2,14 +2,14 @@ import type { Vec3 } from '../../core/math';
 import { assetById } from '../../data/assets';
 import type { CharacterAnim, CharacterHandle, CharacterPort } from '../ports/CharacterPort';
 import type { ModelHandle, RenderPort } from '../ports/RenderPort';
-import { resolveClip } from './clipMap';
+import { resolveClip } from '../shared/clipMap';
 
 /**
- * Minimal three CharacterPort (M1a): spawns AssetDef characters through the RenderPort (its AnimationMixers
- * are advanced by RenderPort.update). Sockets are approximated by a second model that follows the pose with a
+ * Minimal CharacterPort over the RenderPort (M1a): spawns AssetDef characters through the RenderPort (its AnimationMixers
+ * are advanced by the RenderPort). Sockets are approximated by a second model that follows the pose with a
  * fixed offset; real bone sockets arrive with M1b/M3. Tim Tim stays on CatModel for now.
  */
-export class ThreeCharacters implements CharacterPort {
+export class BabylonCharacters implements CharacterPort {
   constructor(private readonly render: () => RenderPort) {}
 
   spawn(assetId: string, pos: Vec3, yaw: number): CharacterHandle {

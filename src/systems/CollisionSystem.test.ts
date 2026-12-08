@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import { V3 } from '../core/math';
 import { describe, expect, it } from 'vitest';
 import { CollisionSystem } from './CollisionSystem';
 
@@ -10,7 +10,7 @@ describe('CollisionSystem.moveCircle', () => {
   };
   it('stops at a wall and reports the normal', () => {
     const w = wall();
-    const pos = new THREE.Vector3(0, 0, 0);
+    const pos = new V3(0, 0, 0);
     const r = w.moveCircle(pos, 3, 0, 0.3, 0);
     expect(r.hit).toBe(true);
     expect(pos.x).toBeLessThanOrEqual(1.7 + 1e-6);
@@ -18,11 +18,11 @@ describe('CollisionSystem.moveCircle', () => {
   });
   it('reuses one result object (no per-call allocation) unless an out param is given', () => {
     const w = wall();
-    const a = w.moveCircle(new THREE.Vector3(0, 0, 0), 0.1, 0, 0.3, 0);
-    const b = w.moveCircle(new THREE.Vector3(0, 0, 0), 3, 0, 0.3, 0);
+    const a = w.moveCircle(new V3(0, 0, 0), 0.1, 0, 0.3, 0);
+    const b = w.moveCircle(new V3(0, 0, 0), 3, 0, 0.3, 0);
     expect(a).toBe(b);
     const mine = { hit: false, nx: 0, nz: 0 };
-    const c = w.moveCircle(new THREE.Vector3(0, 0, 0), 3, 0, 0.3, 0, undefined, mine);
+    const c = w.moveCircle(new V3(0, 0, 0), 3, 0, 0.3, 0, undefined, mine);
     expect(c).toBe(mine);
     expect(mine.hit).toBe(true);
   });

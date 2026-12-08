@@ -1,7 +1,7 @@
 import type { GameContext } from '../../core/GameContext';
 import type { GameSystem } from '../../core/System';
 import { type District } from '../../core/events';
-import { DISTRICT_NAMES } from '../../world/CityBuilder';
+import { DISTRICT_NAMES } from '../../world/types';
 import { DistrictTracker } from './DistrictTracker';
 
 /** Shows the district banner and emits `district:entered` when Tim Tim crosses a border (SPEC F6). */

@@ -8,8 +8,8 @@ import type { LightingPort } from './LightingPort';
 import type { RenderPort } from './RenderPort';
 import type { ViewPort } from './ViewPort';
 
-/** Engine identifier selected in main.ts (`?engine=`). */
-export type EngineId = 'three' | 'babylon';
+/** Engine identifier (Babylon is the only engine since M4). */
+export type EngineId = 'babylon';
 
 /** Registers one async loading job with the shared loading bar (rejecting = recorded as a failure, never fatal). */
 export type AssetTask = (name: string, job: () => Promise<void>) => void;

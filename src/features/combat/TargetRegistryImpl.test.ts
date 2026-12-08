@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import { V3 } from '../../core/math';
 import { describe, expect, it } from 'vitest';
 import type { Damageable, HitResult } from '../../core/combat';
 import type { Team } from '../../core/events';
@@ -6,7 +6,7 @@ import { FakeBus } from '../../testing/fakes';
 import { rayCylinder, TargetRegistryImpl } from './TargetRegistryImpl';
 
 class Dummy implements Damageable {
-  readonly pos: THREE.Vector3;
+  readonly pos: V3;
   readonly radius = 0.5;
   readonly height = 2;
   hp: number;
@@ -18,7 +18,7 @@ class Dummy implements Damageable {
     z: number,
     readonly maxHp = 60,
   ) {
-    this.pos = new THREE.Vector3(x, 0, z);
+    this.pos = new V3(x, 0, z);
     this.hp = maxHp;
   }
   get alive(): boolean {
@@ -38,15 +38,15 @@ function make(wallAt = Infinity) {
   });
   return { bus, reg };
 }
-const out = (): HitResult => ({ target: null, point: new THREE.Vector3(), distance: 0 });
-const O = new THREE.Vector3(0, 0.5, 0);
-const FWD = new THREE.Vector3(0, 0, 1);
+const out = (): HitResult => ({ target: null, point: new V3(), distance: 0 });
+const O = new V3(0, 0.5, 0);
+const FWD = new V3(0, 0, 1);
 
 describe('rayCylinder', () => {
   it('hits the front face and misses to the side / above', () => {
     expect(rayCylinder(O, FWD, 0, 10, 0.5, 0, 2, 40)).toBeCloseTo(9.5);
     expect(rayCylinder(O, FWD, 3, 10, 0.5, 0, 2, 40)).toBe(-1);
-    expect(rayCylinder(new THREE.Vector3(0, 3, 0), FWD, 0, 10, 0.5, 0, 2, 40)).toBe(-1);
+    expect(rayCylinder(new V3(0, 3, 0), FWD, 0, 10, 0.5, 0, 2, 40)).toBe(-1);
     expect(rayCylinder(O, FWD, 0, 50, 0.5, 0, 2, 40)).toBe(-1);
   });
 });
@@ -88,11 +88,11 @@ describe('TargetRegistryImpl', () => {
     const rm = reg.add(a);
     reg.add(new Dummy('b', 'police', 'cop', 30, 0));
     const seen: string[] = [];
-    reg.inRadius(new THREE.Vector3(0, 0, 0), 5, (d) => seen.push(d.id));
+    reg.inRadius(new V3(0, 0, 0), 5, (d) => seen.push(d.id));
     expect(seen).toEqual(['a']);
     rm();
     seen.length = 0;
-    reg.inRadius(new THREE.Vector3(0, 0, 0), 5, (d) => seen.push(d.id));
+    reg.inRadius(new V3(0, 0, 0), 5, (d) => seen.push(d.id));
     expect(seen).toEqual([]);
   });
   it('damage emits events and player crimes (cop: assault, then ko_cop on the kill)', () => {

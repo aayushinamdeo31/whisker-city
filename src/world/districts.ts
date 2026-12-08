@@ -1,5 +1,5 @@
 import { DISTRICT_SPLIT, GRID } from '../core/constants';
-import type { District } from './CityBuilder';
+import type { District } from './types';
 
 /** District of a road-grid tile (engine-neutral; CityBuilder re-exports it). */
 export function districtOf(c: number, r: number): District {

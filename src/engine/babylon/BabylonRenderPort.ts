@@ -15,7 +15,7 @@ import type { Vec3 } from '../../core/math';
 import { ASSETS_ALL, type AssetDef } from '../../data/assets';
 import { TIMTIM_ROW_R2 } from '../../data/assets.r2.gen';
 import type { InstanceBatch, ModelHandle, RenderPort, Transform } from '../ports/RenderPort';
-import { boundsOf, placement } from '../three/assetMath';
+import { boundsOf, placement } from '../shared/assetMath';
 import { glbImageHashes } from './glbInfo';
 import './imports';
 

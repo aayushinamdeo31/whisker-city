@@ -6,7 +6,7 @@ import type { EventBus } from '../core/EventBus';
 import type { GameEvents } from '../core/events';
 import type { Persistable } from '../core/Persistable';
 import type { HUDManager, MinimapBlip } from '../ui/HUDManager';
-import type { MissionId } from '../world/CityBuilder';
+import type { MissionId } from '../world/types';
 import type { GameWorld, PickupRecord } from '../world/GameWorld';
 import type { ViewPort } from '../engine/ports/ViewPort';
 import { RingMarker } from '../world/RingMarker';

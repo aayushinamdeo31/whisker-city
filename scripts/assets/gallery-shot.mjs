@@ -4,7 +4,7 @@
  * e.g. node scripts/assets/gallery-shot.mjs /tmp/x.png "q=veh.&row=70"
  */
 import { chromium } from '@playwright/test';
-const [out, qs = '', page = 'asset-gallery'] = process.argv.slice(2); // page: 'asset-gallery' (round 1) or 'asset-gallery-r2'
+const [out, qs = '', page = 'asset-gallery'] = process.argv.slice(2); // page: 'asset-gallery' (Babylon, rounds 1+2; the r2 page was merged into it in M4)
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
 p.on('console', (m) => { if (['warning', 'error'].includes(m.type())) console.log('[page]', m.text()); });

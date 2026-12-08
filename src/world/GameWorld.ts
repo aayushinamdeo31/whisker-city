@@ -1,7 +1,7 @@
 import type { V3, Vec2, Vec3 } from '../core/math';
 import type { Body } from '../systems/Physics';
 import type { CollisionSystem } from '../systems/CollisionSystem';
-import type { CarSpawn, District, Landmark, MissionId } from './CityBuilder';
+import type { CarSpawn, District, LandmarkId, MissionId } from './types';
 import type { RingMarker } from './RingMarker';
 import type { RoadGraph } from './RoadGraph';
 
@@ -34,7 +34,7 @@ export interface GamePickups {
 
 /** Named service place (safehouse, armory...). */
 export interface GameLandmark {
-  id: Landmark['id'];
+  id: LandmarkId;
   label: string;
   pos: SpawnPoint;
 }

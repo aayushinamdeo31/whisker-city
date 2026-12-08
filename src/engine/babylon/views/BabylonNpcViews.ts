@@ -5,7 +5,7 @@ import { SphereBuilder } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import type { QualityTier } from '../../../core/Quality';
 import type { CharacterAnim } from '../../ports/CharacterPort';
 import type { NpcView, NpcViewKind, NpcViews, SwarmView } from '../../ports/ViewPort';
-import { resolveClip } from '../../three/clipMap';
+import { resolveClip } from '../../shared/clipMap';
 import type { ViewContext } from '../BabylonCatView';
 import { BabylonModelHandle } from '../BabylonRenderPort';
 import { CROWD_CAP, CROWD_CULL_DIST, rankCrowd, type CrowdMember } from './crowdLod';

@@ -1,6 +1,6 @@
 import type { CopView, CopViewState } from '../../ports/ViewPort';
 import type { CharacterAnim } from '../../ports/CharacterPort';
-import { resolveClip } from '../../three/clipMap';
+import { resolveClip } from '../../shared/clipMap';
 import type { ViewContext } from '../BabylonCatView';
 import { BabylonModelHandle } from '../BabylonRenderPort';
 

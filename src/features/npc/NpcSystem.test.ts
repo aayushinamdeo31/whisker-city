@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import * as THREE from 'three';
+import { V3 } from '../../core/math';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { District } from '../../core/events';
 import type { GameContext } from '../../core/GameContext';
@@ -19,7 +19,7 @@ interface Rig {
   step(seconds: number): void;
 }
 
-function rig(opts: { district?: District; hour?: number; sight?: boolean; light?: { lit: boolean; pos: THREE.Vector3; dir: THREE.Vector3 } } = {}): Rig {
+function rig(opts: { district?: District; hour?: number; sight?: boolean; light?: { lit: boolean; pos: V3; dir: V3 } } = {}): Rig {
   const pickups: unknown[] = [];
   const targets = new FakeTargets();
   const hurt = vi.fn();
@@ -29,7 +29,7 @@ function rig(opts: { district?: District; hour?: number; sight?: boolean; light?
       pointBlocked: () => false,
       groundHeight: () => 0,
       sightBlocked: () => opts.sight ?? false,
-      moveCircle: (pos: THREE.Vector3, dx: number, dz: number) => {
+      moveCircle: (pos: V3, dx: number, dz: number) => {
         pos.x += dx;
         pos.z += dz;
         return { hit: false, nx: 0, nz: 0 };
@@ -109,7 +109,7 @@ describe('NpcSystem', () => {
     r.ctx.debug.call('npcSpawning', false);
     r.spawn('citizen', 15, 0);
     r.spawn('tinker', 70, 0);
-    (r.ctx.bus as FakeBus).emit('weapon:fired', { weaponId: 'pistol', origin: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, 1) });
+    (r.ctx.bus as FakeBus).emit('weapon:fired', { weaponId: 'pistol', origin: new V3(), dir: new V3(0, 0, 1) });
     r.step(0.3);
     const s = Object.fromEntries(r.npcs().map((n) => [n.archetype, n.state]));
     expect(s.citizen).toBe('flee');
@@ -125,13 +125,13 @@ describe('NpcSystem', () => {
     r.spawn('tinker', 12, 3);
     r.spawn('bilge_rat', 8, 0);
     r.spawn('citizen', 60, 0);
-    expect(r.sys.witnessesNear(new THREE.Vector3(), 25)).toBe(2);
+    expect(r.sys.witnessesNear(new V3(), 25)).toBe(2);
     const blocked = rig({ sight: true });
     blocked.ctx.debug.call('npcSpawning', false);
     blocked.spawn('citizen', 10, 0);
-    expect(blocked.sys.witnessesNear(new THREE.Vector3(), 25)).toBe(0);
+    expect(blocked.sys.witnessesNear(new V3(), 25)).toBe(0);
     r.ctx.debug.call('killAllNpcs');
-    expect(r.sys.witnessesNear(new THREE.Vector3(), 100)).toBe(0);
+    expect(r.sys.witnessesNear(new V3(), 100)).toBe(0);
   });
 
   it('bilge rats aggro inside 18 m and shoot Tim Tim for 5 damage via PLAYER_HEALTH as the gang team', () => {
@@ -165,7 +165,7 @@ describe('NpcSystem', () => {
     r.ctx.debug.call('npcSpawning', false);
     r.spawn('bilge_rat', 30, 0);
     r.step(0.2);
-    (r.targets.list[0] as { takeDamage(a: number, b: string, d: THREE.Vector3): void }).takeDamage(1, 'player', new THREE.Vector3());
+    (r.targets.list[0] as { takeDamage(a: number, b: string, d: V3): void }).takeDamage(1, 'player', new V3());
     r.step(0.2);
     expect(r.npcs()[0]?.state).toBe('attack');
   });
@@ -199,8 +199,8 @@ describe('NpcSystem', () => {
     const r = rig({ district: 'docks' });
     r.ctx.debug.call('npcSpawning', false);
     r.spawn('bilge_rat', 20, 0);
-    const t = r.targets.list[0] as { alive: boolean; takeDamage(a: number, b: string, d: THREE.Vector3): void };
-    t.takeDamage(1000, 'player', new THREE.Vector3());
+    const t = r.targets.list[0] as { alive: boolean; takeDamage(a: number, b: string, d: V3): void };
+    t.takeDamage(1000, 'player', new V3());
     expect(t.alive).toBe(false);
     expect(r.pickups.length).toBeGreaterThanOrEqual(1);
     expect(r.npcs()[0]?.state).toBe('ko');
@@ -225,7 +225,7 @@ describe('NpcSystem', () => {
   });
 
   it('uses the LIGHT_SOURCES token: a lit lantern aimed away leaves Gloomites alone, aimed at them scares them', () => {
-    const light = { lit: true, pos: new THREE.Vector3(-4, 1, 0), dir: new THREE.Vector3(-1, 0, 0) };
+    const light = { lit: true, pos: new V3(-4, 1, 0), dir: new V3(-1, 0, 0) };
     const r = rig({ district: 'warrens', hour: 22, light });
     r.ctx.debug.call('npcSpawning', false);
     r.spawn('gloomite', 3, 0);

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import * as THREE from 'three';
+import { V2, V3 } from '../../core/math';
 import { Melee, type MeleePorts } from './MeleeService';
 
 function ports(over: Partial<MeleePorts> = {}): MeleePorts {
@@ -14,8 +14,8 @@ function ports(over: Partial<MeleePorts> = {}): MeleePorts {
     ...over,
   };
 }
-const o = new THREE.Vector3();
-const f = new THREE.Vector2(0, 1);
+const o = new V3();
+const f = new V2(0, 1);
 
 describe('Melee.swing', () => {
   it('plays the swing and swats pickups', () => {
@@ -26,7 +26,7 @@ describe('Melee.swing', () => {
     expect(p.policeHit).not.toHaveBeenCalled();
   });
   it('drops loot for every smashed crate', () => {
-    const p = ports({ props: vi.fn(() => ({ broken: [new THREE.Vector3(), new THREE.Vector3()], tipped: 1 })) });
+    const p = ports({ props: vi.fn(() => ({ broken: [new V3(), new V3()], tipped: 1 })) });
     expect(new Melee(p).swing(o, f, 1.5).broken).toBe(2);
     expect(p.dropLoot).toHaveBeenCalledTimes(2);
     expect(p.propSfx).toHaveBeenCalledWith(true, true);

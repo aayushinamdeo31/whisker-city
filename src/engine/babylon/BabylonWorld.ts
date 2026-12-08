@@ -4,7 +4,7 @@ import { ISLAND_HALF, SIDEWALK_OFFSET, WORLD_MAX_X } from '../../core/constants'
 import { mulberry32 } from '../../core/util';
 import { CollisionSystem } from '../../systems/CollisionSystem';
 import type { Physics } from '../../systems/Physics';
-import type { CarSpawn, District, MissionId } from '../../world/CityBuilder';
+import type { CarSpawn, District, MissionId } from '../../world/types';
 import { districtOf } from '../../world/districts';
 import type { GameLandmark, GamePickups, GameProps, GameWorld } from '../../world/GameWorld';
 import { RingMarker } from '../../world/RingMarker';

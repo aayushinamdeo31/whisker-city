@@ -31,7 +31,7 @@ async function boot(): Promise<void> {
   const settings = new SettingsSlice();
   settings.load();
   const quality = resolveQuality(settings);
-  // ?engine= selects the rendering backend (ADR-002); only 'three' exists until M3 (createEngine warns + falls back)
+  // Babylon is the only engine (ADR-002 M4); a stale ?engine= param is ignored with a warning
   const engine = createEngine(qs.get('engine'), canvas, quality);
 
   // splash art shows immediately (it is also preloaded through the manager below)

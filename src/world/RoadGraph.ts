@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import { V3 } from '../core/math';
 import { GRID, HALF, ROAD_HALF_W, ROAD_LINES, TILE } from '../core/constants';
 
 /** Directions, clockwise starting at north (-Z). */
@@ -67,7 +67,7 @@ function classify(c: number, r: number): RoadTile {
 export class RoadGraph {
   readonly tiles: RoadTile[] = [];
   private readonly byId = new Map<number, RoadTile>();
-  private readonly positions = new Map<number, THREE.Vector3>();
+  private readonly positions = new Map<number, V3>();
 
   constructor() {
     for (let r = 0; r < GRID; r++) {
@@ -76,7 +76,7 @@ export class RoadGraph {
         const t = classify(c, r);
         this.tiles.push(t);
         this.byId.set(this.id(c, r), t);
-        this.positions.set(this.id(c, r), new THREE.Vector3(tileCenterX(c), 0, tileCenterZ(r)));
+        this.positions.set(this.id(c, r), new V3(tileCenterX(c), 0, tileCenterZ(r)));
       }
     }
   }
@@ -93,8 +93,8 @@ export class RoadGraph {
     return this.byId.get(id);
   }
 
-  pos(id: number): THREE.Vector3 {
-    return this.positions.get(id) as THREE.Vector3;
+  pos(id: number): V3 {
+    return this.positions.get(id) as V3;
   }
 
   neighbors(id: number): number[] {

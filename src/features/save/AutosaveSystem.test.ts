@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import * as THREE from 'three';
+import { V3 } from '../../core/math';
 import { makeTestContext, FakeBus, MemoryStorage } from '../../testing/fakes';
 import { AutosaveSystem } from './AutosaveSystem';
 import { SaveServiceImpl } from './SaveService';
@@ -12,7 +12,7 @@ const setup = (over: { stars?: number; mission?: string | null; onGround?: boole
 	const sys = new AutosaveSystem(svc);
 	const wanted = { stars: over.stars ?? 0 };
 	const missions = { active: over.mission ?? null };
-	const cat = { pos: new THREE.Vector3(3, 0, 4), onGround: over.onGround ?? true, car: null };
+	const cat = { pos: new V3(3, 0, 4), onGround: over.onGround ?? true, car: null };
 	const ctx = makeTestContext({ bus, wanted, missions, cat } as never);
 	sys.init(ctx);
 	sys.onStart(ctx);

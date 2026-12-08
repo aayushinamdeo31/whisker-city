@@ -1,5 +1,5 @@
 import type { Vec3 } from './math';
-import type { District } from '../world/CityBuilder';
+import type { District } from '../world/types';
 
 export type { District };
 /** Allegiance used by combat, witnesses and AI. */

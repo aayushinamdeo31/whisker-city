@@ -5,7 +5,7 @@ import type { GameWorld } from '../../world/GameWorld';
 import { buildCityLayout } from '../../world/layout/buildCityLayout';
 import type { CityLayout } from '../../world/layout/types';
 import type { AmbientTrafficHandle, AssetTask, EngineAdapter } from '../ports/EngineAdapter';
-import { ThreeCharacters } from '../three/ThreeCharacters';
+import { BabylonCharacters } from './BabylonCharacters';
 import { BabylonApp } from './BabylonApp';
 import { BabylonCamera } from './BabylonCamera';
 import { BabylonTraffic } from './traffic/BabylonTraffic';
@@ -40,7 +40,7 @@ export class BabylonEngine implements EngineAdapter {
   readonly camera: BabylonCamera;
   readonly fx: BabylonFx;
   readonly lighting: BabylonLighting;
-  readonly characters: ThreeCharacters;
+  readonly characters: BabylonCharacters;
   readonly views: BabylonViews;
   private quality: QualityProfile;
   private layout: CityLayout | null = null;
@@ -57,7 +57,7 @@ export class BabylonEngine implements EngineAdapter {
     this.lighting.bindEmissive(this.render.emissiveMaterials as ReadonlySet<Material>);
     this.render.meshHook = this.lighting.registerMesh;
     this.fx = new BabylonFx(scene);
-    this.characters = new ThreeCharacters(() => this.render);
+    this.characters = new BabylonCharacters(() => this.render);
     this.views = new BabylonViews({ scene, port: this.render, hook: this.lighting.registerMesh }, this.lighting, this.camera, quality.tier);
   }
 
