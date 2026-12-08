@@ -145,3 +145,21 @@ describe('street dressing', () => {
     }
   });
 });
+
+describe('floating placements (M5: the "orange box" was Lumo, but nothing in the layout may hover either)', () => {
+  it('no placement floats more than 0.5 m above ground unless hanging on a wall or resting on another placement', () => {
+    for (const l of Object.values(layouts)) {
+      for (const p of l.placements) {
+        if (p.pos.y <= 0.5) continue; // slab-height (0.15) and boats on water (negative) are fine
+        const where = `${p.assetId} at ${p.pos.x.toFixed(1)},${p.pos.y.toFixed(1)},${p.pos.z.toFixed(1)}`;
+        if (p.hanging) {
+          const wall = l.placements.some((q) => q !== p && q.collider?.kind === 'building' && p.pos.x > q.collider.min.x - 3 && p.pos.x < q.collider.max.x + 3 && p.pos.z > q.collider.min.z - 3 && p.pos.z < q.collider.max.z + 3 && q.collider.max.y >= p.pos.y);
+          expect(wall, `${where} hangs without a supporting building`).toBe(true);
+        } else {
+          const base = l.placements.some((q) => q !== p && Math.abs(q.pos.x - p.pos.x) < 0.2 && Math.abs(q.pos.z - p.pos.z) < 0.2 && q.pos.y < p.pos.y - 0.3);
+          expect(base, `${where} floats`).toBe(true);
+        }
+      }
+    }
+  });
+});

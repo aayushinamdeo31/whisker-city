@@ -71,7 +71,7 @@ export class Lumo implements GameSystem, LightSourceService {
     // Camera-relative shoulder spot (WP9): above Tim Tim's shoulder on the camera's right, so the lantern never
     // sits on the camera-to-cat line (it used to hide Tim Tim). Hovering is expressed in camera axes, not cat facing.
     const bob = Math.sin(time * 2.1) * 0.14;
-    shoulderTarget(_base.x, _base.z, ctx.engine.camera.yaw, car ? 1.7 : 1.05, 0.15, (car ? 2.9 : 2.35) + bob, _spot);
+    shoulderTarget(_base.x, _base.z, ctx.engine.camera.yaw, car ? 1.7 : 0.95, 0.15, (car ? 2.6 : 1.75) + bob, _spot);
     _target.set(_spot.x, _spot.y, _spot.z);
     if (!this.placed || this.pos.distanceToSquared(_target) > 64) {
       this.pos.copy(_target);

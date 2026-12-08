@@ -2,6 +2,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { BoxBuilder } from '@babylonjs/core/Meshes/Builders/boxBuilder';
+import { SphereBuilder } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { CylinderBuilder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -32,11 +33,11 @@ export class BabylonLumoView implements LumoView {
 
   constructor(ctx: ViewContext, private readonly lighting: BabylonLighting, private readonly withLight: boolean) {
     this.root = new TransformNode('lumo', ctx.scene);
-    this.root.scaling.setAll(0.8);
+    this.root.scaling.setAll(0.55);
     this.paper = unlit(ctx, 'lumoPaper', 1, 0.84, 0.63);
     this.paper.alpha = 1;
     this.dark = unlit(ctx, 'lumoDark', 0.23, 0.16, 0.24);
-    const body = BoxBuilder.CreateBox('lumoBody', { width: 0.46, height: 0.56, depth: 0.46 }, ctx.scene);
+    const body = SphereBuilder.CreateSphere('lumoBody', { diameterX: 0.5, diameterY: 0.62, diameterZ: 0.5, segments: 10 }, ctx.scene);
     body.material = this.paper;
     body.parent = this.root;
     const box = (w: number, h: number, d: number, x: number, y: number, z: number): Mesh => {
@@ -46,8 +47,13 @@ export class BabylonLumoView implements LumoView {
     };
     const mast = CylinderBuilder.CreateCylinder('lumoMast', { diameter: 0.05, height: 0.16, tessellation: 5 }, ctx.scene);
     mast.position.y = 0.44;
+    const disc = (y: number): Mesh => {
+      const m = CylinderBuilder.CreateCylinder('lumoCap', { diameter: 0.4, height: 0.08, tessellation: 12 }, ctx.scene);
+      m.position.y = y;
+      return m;
+    };
     const merged = Mesh.MergeMeshes(
-      [box(0.54, 0.08, 0.54, 0, 0.32, 0), box(0.54, 0.08, 0.54, 0, -0.32, 0), mast, box(0.07, 0.1, 0.02, -0.11, 0.04, 0.235), box(0.07, 0.1, 0.02, 0.11, 0.04, 0.235)],
+      [disc(0.31), disc(-0.31), mast, box(0.07, 0.1, 0.02, -0.1, 0.04, 0.23), box(0.07, 0.1, 0.02, 0.1, 0.04, 0.23)],
       true,
     ) as Mesh;
     merged.material = this.dark;

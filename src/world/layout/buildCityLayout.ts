@@ -45,7 +45,7 @@ export function footprintOf(def: AssetDef, x: number, z: number, yaw: number, sc
   return { min: { x: x + x0, y: 0, z: z + z0 }, max: { x: x + x1, y: b[4] * scale, z: z + z1 } };
 }
 
-interface AddOpts { tint?: number; y?: number; kind?: ColliderKind | null }
+interface AddOpts { tint?: number; y?: number; kind?: ColliderKind | null; hanging?: boolean }
 
 const SW = SIDEWALK_OFFSET;
 const DOWNTOWN = ['a', 'b', 'c', 'd', 'f', 'g', 'h', 'i', 'l', 'e', 'm'].map((s) => `city.building.downtown_${s}`);
@@ -107,6 +107,7 @@ export function buildCityLayout(seed: number, tier: LayoutTier): CityLayout {
     }
     const p: Placement = { assetId: id, pos: { x, y: o.y ?? 0, z }, yaw, scale, district: districtAtXZ(x, z) };
     if (o.tint !== undefined) p.tint = o.tint;
+    if (o.hanging) p.hanging = true;
     const kind = o.kind === undefined ? (def.id.startsWith('city.building') ? 'building' : def.id.startsWith('nature.tree') || def.id.includes('palm') ? 'palm' : 'furniture') : o.kind;
     const fp = kind && def.collider !== 'none' ? footprintOf(def, x, z, yaw, scale) : null;
     if (kind && fp) {
@@ -207,7 +208,7 @@ export function buildCityLayout(seed: number, tier: LayoutTier): CityLayout {
           const sx0 = cx + ox + fx * (wDepth + 0.08) + sx * lat;
           const sz0 = cz + oz + fz * (wDepth + 0.08) + sz * lat;
           const sid = pick2(NEON_SIGNS);
-          const sign = add(sid, sx0, sz0, yaw, 1.7, { y: 2.4 + rd() * 2.2, kind: null });
+          const sign = add(sid, sx0, sz0, yaw, 1.7, { y: 2.4 + rd() * 2.2, kind: null, hanging: true });
           if (sign) lights.push({ kind: 'neon', x: sx0 + fx * 0.6, y: sign.pos.y + 0.8, z: sz0 + fz * 0.6, color: pick2(NEON_COLORS), radius: 7 });
         }
         for (let i = 0, k = n(5) + 1; i < k; i++) {
@@ -393,8 +394,15 @@ export function buildCityLayout(seed: number, tier: LayoutTier): CityLayout {
         if ((d === 'downtown' || d === 'warrens') && rd() < 0.07 * dens) { const [x, z] = at(rd() * 6 - 3, 9.6); side(rd() < 0.5 ? 'prop.billboard_a' : 'prop.billboard_b', x, z, yawRoad, 0.55); }
         if (d === 'warrens' && rd() < 0.35 * dens) {
           const [x, z] = at(rd() * 10 - 5, 9.2);
-          side(pick2(NEON_SIGNS), x, z, yawRoad, 1.1, { y: SLAB_Y + 1.6, col: null });
-          lights.push({ kind: 'neon', x, y: SLAB_Y + 2.2, z, color: pick2(NEON_COLORS), radius: 6 });
+          const sid = pick2(NEON_SIGNS);
+          const col = pick2(NEON_COLORS);
+          // only mount the sign where a building wall stands right behind it (otherwise it would hover over the pavement)
+          const wall = placements.some((q) => q.collider?.kind === 'building' && q.collider.max.y > 3.5 && x > q.collider.min.x - 2.5 && x < q.collider.max.x + 2.5 && z > q.collider.min.z - 2.5 && z < q.collider.max.z + 2.5);
+          const sg = wall ? side(sid, x, z, yawRoad, 1.1, { y: SLAB_Y + 1.6, col: null }) : null;
+          if (sg) {
+            sg.hanging = true;
+            lights.push({ kind: 'neon', x, y: SLAB_Y + 2.2, z, color: col, radius: 6 });
+          }
         }
         if (d === 'docks' && rd() < 0.3 * dens) { const [x, z] = at(rd() * 10 - 5, 8.8); side(pick2(['dock.crate', 'dock.crate_bottles', 'dock.cargo_pile_a']), x, z, rd() * 6.28, 1); }
       }

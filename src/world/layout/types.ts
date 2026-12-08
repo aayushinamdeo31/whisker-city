@@ -24,6 +24,8 @@ export interface Placement {
   /** Multiplicative colour (district palette). Tinted placements are rendered as single models, the rest instanced. */
   tint?: number;
   collider?: LayoutCollider;
+  /** Wall-mounted piece (neon sign): allowed to float above the ground because a building collider must be within reach. */
+  hanging?: boolean;
   district: LayoutDistrict;
 }
 
