@@ -2,6 +2,9 @@ import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import type { Material } from '@babylonjs/core/Materials/material';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { Matrix } from '@babylonjs/core/Maths/math.vector';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { GROUND_Y } from '../../../entities/carSpec';
 import type { CarKind, CarView } from '../../ports/ViewPort';
@@ -15,7 +18,10 @@ export const POLICE_CAR_IDS = ['veh.police_q', 'veh.police', 'veh.kk_police', 'v
 /** Materials of the pp-vehicles glTFs that are the body paint (everything else is glass/trim/lamps). */
 const BODY_PAINT = /^(White|Blue|LightBlue|Orange|DarkOrange|Yellow|Red|Green)$/;
 /** Driver seat in car space (+Z forward; ground is at GROUND_Y). */
-const DRIVER_SEAT = { x: 0.34, y: GROUND_Y + 0.62, z: -0.15 };
+const DRIVER_SEAT = { x: 0.3, y: GROUND_Y + 0.78, z: -0.1 };
+
+/** Height above the ground (m, car space) from which body triangles are cut away on the player's convertible. */
+const ROOF_CUT = 0.93;
 
 /** Picks the first manifest id of `ids` that exists. */
 export function firstAsset(ctx: ViewContext, ids: readonly string[]): string {
@@ -36,6 +42,7 @@ export class BabylonCarView implements CarView {
   private readonly model: BabylonModelHandle;
   private driver: BabylonModelHandle | null = null;
   private readonly cloned = new Map<Material, PBRMaterial>();
+  private readonly ownMats: Material[] = [];
   private lamps: PBRMaterial[] = [];
   private paint: number | null = null;
   private sirenState = -1;
@@ -46,14 +53,55 @@ export class BabylonCarView implements CarView {
     const id = assetId ?? firstAsset(ctx, kind === 'convertible' ? PLAYER_CAR_IDS : POLICE_CAR_IDS);
     this.model = ctx.port.spawn(id, { pos: { x: 0, y: GROUND_Y, z: 0 } }) as BabylonModelHandle;
     this.model.root.parent = this.pose;
+    if (kind === 'convertible') this.model.whenAttached(() => this.openRoof());
     if (kind === 'convertible' && ctx.port.has('char.tim_tim')) {
-      this.driver = ctx.port.spawn('char.tim_tim', { pos: DRIVER_SEAT, scale: 0.95 }) as BabylonModelHandle;
+      this.driver = ctx.port.spawn('char.tim_tim', { pos: DRIVER_SEAT, scale: 1.1 }) as BabylonModelHandle;
       this.driver.root.parent = this.pose;
       this.driver.setVisible(false);
       this.driver.playAnim('Idle', true, 0);
     }
     if (paint !== undefined) this.setPaint(paint);
     if (kind === 'cruiser') this.model.whenAttached(() => this.findLamps());
+  }
+
+  /**
+   * Turns the hard-top into a convertible so the driver shows: every triangle of this car's own geometry that lies
+   * entirely above ROOF_CUT metres over the ground (roof panel, upper pillars, glass) is dropped, and the car's
+   * materials become two-sided so the open cabin does not look hollow.
+   */
+  private openRoof(): void {
+    this.pose.computeWorldMatrix(true);
+    const inv = Matrix.Invert(this.pose.getWorldMatrix());
+    const m = new Matrix();
+    const cut = GROUND_Y + ROOF_CUT;
+    for (const am of this.model.instanceMeshes) {
+      const mesh = am as Mesh;
+      if (typeof mesh.makeGeometryUnique !== 'function' || !mesh.getTotalVertices()) continue;
+      const pos = mesh.getVerticesData(VertexBuffer.PositionKind);
+      const idx = mesh.getIndices();
+      if (!pos || !idx) continue;
+      mesh.makeGeometryUnique();
+      mesh.computeWorldMatrix(true);
+      mesh.getWorldMatrix().multiplyToRef(inv, m);
+      const e = m.m;
+      const yOf = (i: number): number => (pos[i * 3] as number) * (e[1] as number) + (pos[i * 3 + 1] as number) * (e[5] as number) + (pos[i * 3 + 2] as number) * (e[9] as number) + (e[13] as number);
+      const keep: number[] = [];
+      for (let t = 0; t < idx.length; t += 3) {
+        const a = idx[t] as number, b = idx[t + 1] as number, c = idx[t + 2] as number;
+        if (yOf(a) > cut && yOf(b) > cut && yOf(c) > cut) continue;
+        keep.push(a, b, c);
+      }
+      if (keep.length !== idx.length) mesh.setIndices(keep);
+      if (mesh.material) {
+        const own = mesh.material.clone(mesh.material.name);
+        if (own) {
+          own.backFaceCulling = false;
+          if (own instanceof PBRMaterial) own.twoSidedLighting = true;
+          mesh.material = own;
+          this.ownMats.push(own);
+        }
+      }
+    }
   }
 
   /** The cruiser's light-bar material is shared by every police car; clone it so each car flashes on its own. */
@@ -152,6 +200,7 @@ export class BabylonCarView implements CarView {
     this.driver?.dispose();
     for (const m of this.cloned.values()) m.dispose(false, false);
     this.cloned.clear();
+    for (const m of this.ownMats) m.dispose(false, false);
     this.pose.dispose();
     void this.ctx;
   }
