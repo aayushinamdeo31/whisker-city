@@ -84,7 +84,7 @@ describe('buildCityLayout', () => {
       const l = layouts[t];
       expect(l.placements.length).toBeLessThan(budget[t]);
       const tinted = l.placements.filter((p) => p.tint !== undefined).length;
-      expect(tinted).toBeLessThan(170);
+      expect(tinted).toBeLessThan(600); // tint is a vertex colour in the merged Babylon chunks, so container colours are cheap
       expect(Object.keys(l.instancedGroups).length).toBeLessThan(120);
       for (const d of DISTRICTS) expect(l.placements.filter((p) => p.district === d).length).toBeLessThan(1800);
       const grouped = Object.values(l.instancedGroups).reduce((s, g) => s + g.length, 0);
@@ -161,5 +161,27 @@ describe('floating placements (M5: the "orange box" was Lumo, but nothing in the
         }
       }
     }
+  });
+});
+
+describe('Rustwater Docks reads as an industrial port (M5)', () => {
+  const l = layouts.high;
+  const docks = l.placements.filter((p) => p.district === 'docks');
+  it('has no lawn: every docks lot is port yard', () => {
+    const grass = plan.surfaces.filter((s) => s.kind === 'grass' && districtAtXZ(((s.p[0] as number) + (s.p[6] as number)) / 2, ((s.p[2] as number) + (s.p[8] as number)) / 2) === 'docks');
+    expect(grass.length).toBe(0);
+    expect(plan.surfaces.filter((s) => s.kind === 'yard').length).toBeGreaterThan(20);
+  });
+  it('stacks containers up to three high in several colours, with cranes, trucks, piers and quay ironwork', () => {
+    const containers = docks.filter((p) => /container/.test(p.assetId));
+    expect(containers.length).toBeGreaterThan(40);
+    expect(containers.some((p) => p.pos.y > 4)).toBe(true);
+    expect(new Set(containers.map((p) => p.tint)).size).toBeGreaterThanOrEqual(5);
+    expect(l.placements.filter((p) => p.assetId === 'dock.crane').length).toBeGreaterThanOrEqual(2);
+    expect(l.placements.some((p) => p.assetId === 'veh.truck_flat')).toBe(true);
+    expect(l.placements.filter((p) => p.assetId === 'boat.fishing_small').length).toBeGreaterThanOrEqual(2);
+    expect(l.quay.filter((f) => f.kind === 'bollard').length).toBeGreaterThan(15);
+    expect(l.quay.filter((f) => f.kind === 'cleat').length).toBeGreaterThan(15);
+    expect(l.quay.filter((f) => f.kind === 'pier').length).toBeGreaterThanOrEqual(3);
   });
 });

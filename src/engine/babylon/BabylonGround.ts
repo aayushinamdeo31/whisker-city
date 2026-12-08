@@ -21,6 +21,7 @@ const LOOKS: Record<SurfaceKind, Look> = {
   slab: { metres: 2, tint: [0.88, 0.88, 0.9] },
   flat: { metres: 2, tint: [0.88, 0.88, 0.9] },
   concrete: { metres: 2, tint: [0.74, 0.74, 0.77] },
+  yard: { metres: 8, tint: [1, 1, 1] },
   kerb: { metres: 2, tint: [1.05, 1.05, 1.08] },
   grass: { metres: 3, tint: [1, 1, 1] },
   sand: { metres: 5, tint: [1, 1, 1] },
@@ -28,12 +29,13 @@ const LOOKS: Record<SurfaceKind, Look> = {
   markY: { metres: 1, tint: [1.0, 0.72, 0.1] },
 };
 
-type Tex = 'asphalt' | 'grass' | 'sand' | 'tiles' | null;
+type Tex = 'asphalt' | 'grass' | 'sand' | 'tiles' | 'yard' | null;
 
 /** Groups: kinds that share one material (and therefore one merged mesh / draw call). */
 const GROUPS: { name: string; tex: Tex; kinds: SurfaceKind[] }[] = [
   { name: 'asphalt', tex: 'asphalt', kinds: ['asphalt'] },
   { name: 'pave', tex: 'tiles', kinds: ['slab', 'flat', 'kerb', 'concrete'] },
+  { name: 'yard', tex: 'yard', kinds: ['yard'] },
   { name: 'grass', tex: 'grass', kinds: ['grass'] },
   { name: 'sand', tex: 'sand', kinds: ['sand'] },
   { name: 'marks', tex: null, kinds: ['mark', 'markY'] },
@@ -139,17 +141,62 @@ export class BabylonGround {
     return t;
   }
 
+  /** Port-yard concrete: 8 m repeat, dark grey slabs with 4 m expansion joints, tyre scuffs and oil stains. */
+  private yardTexture(): DynamicTexture {
+    const size = 512;
+    const t = new DynamicTexture('ground:yard', { width: size, height: size }, this.scene, true, Texture.TRILINEAR_SAMPLINGMODE);
+    const ctx = t.getContext();
+    let seed = 99;
+    const rnd = (): number => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let j = 0; j < 2; j++) {
+      for (let i = 0; i < 2; i++) {
+        const v = 104 + Math.round((rnd() - 0.5) * 22);
+        ctx.fillStyle = `rgb(${v},${v + 1},${v + 4})`;
+        ctx.fillRect(i * 256, j * 256, 256, 256);
+      }
+    }
+    for (let k = 0; k < 5200; k++) {
+      const s = 104 + Math.round((rnd() - 0.5) * 50);
+      ctx.fillStyle = `rgb(${s},${s},${s + 3})`;
+      ctx.fillRect(rnd() * size, rnd() * size, 2, 2);
+    }
+    for (let k = 0; k < 11; k++) { // oil stains: dark blobs with a bluish sheen
+      const x = rnd() * size;
+      const y = rnd() * size;
+      const r = 14 + rnd() * 30;
+      const g = ctx.createRadialGradient(x, y, 1, x, y, r);
+      g.addColorStop(0, 'rgba(22,24,30,0.78)');
+      g.addColorStop(1, 'rgba(22,24,30,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    ctx.fillStyle = 'rgba(40,40,44,0.35)'; // tyre scuffs
+    for (let k = 0; k < 14; k++) ctx.fillRect(rnd() * size, rnd() * size, 70 + rnd() * 80, 3);
+    ctx.fillStyle = 'rgb(58,59,63)';
+    for (let i = 0; i <= 2; i++) {
+      ctx.fillRect(i * 256 - 2.5, 0, 5, size);
+      ctx.fillRect(0, i * 256 - 2.5, size, 5);
+    }
+    t.update(true);
+    t.wrapU = Texture.WRAP_ADDRESSMODE;
+    t.wrapV = Texture.WRAP_ADDRESSMODE;
+    t.anisotropicFilteringLevel = this.quality === 'low' ? 2 : 8;
+    return t;
+  }
+
   private material(kind: Exclude<Tex, null>, baseUrl: string): Material {
     const hit = this.mats.get(kind);
     if (hit) return hit;
     const m = new PBRMaterial(`ground:${kind}`, this.scene);
     m.metallic = 0;
-    m.roughness = kind === 'asphalt' ? 0.92 : kind === 'tiles' ? 0.82 : 0.95;
+    m.roughness = kind === 'asphalt' ? 0.92 : kind === 'tiles' ? 0.82 : kind === 'yard' ? 0.9 : 0.95;
     m.environmentIntensity = 1;
     m.maxSimultaneousLights = 10;
     m.backFaceCulling = true;
     if (kind === 'tiles') {
       m.albedoTexture = this.tilesTexture();
+    } else if (kind === 'yard') {
+      m.albedoTexture = this.yardTexture();
     } else {
       const url = (suffix: string): string => `${baseUrl}assets/texture/ph/${kind}_${suffix}.webp`;
       m.albedoTexture = this.tex(url('albedo_n'));

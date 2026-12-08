@@ -64,11 +64,24 @@ export interface LayoutLight {
   radius: number;
 }
 
+/** A small piece of quay ironwork rendered procedurally by the engine (one merged mesh): mooring bollard, cleat or a plank pier. */
+export interface QuayFitting {
+  kind: 'bollard' | 'cleat' | 'pier';
+  x: number;
+  z: number;
+  /** Radians about +Y (cleats lie along their local X axis). */
+  yaw: number;
+  /** Pier length in metres along the local +X axis (kind 'pier' only). */
+  len?: number;
+}
+
 /** Everything the asset-based city consists of, produced deterministically from (seed, tier). */
 export interface CityLayout {
   seed: number;
   tier: LayoutTier;
   placements: Placement[];
+  /** Mooring bollards and cleats along the docks quay (engine-drawn, no asset). */
+  quay: QuayFitting[];
   /** Street lamps and neon signs (night lighting). */
   lights: LayoutLight[];
   /** Untinted placements grouped by asset id: each group is one instanced batch (renderers may chunk it spatially). */

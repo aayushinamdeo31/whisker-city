@@ -1,10 +1,10 @@
-import { BEACH_DEPTH, DISTRICT_SPLIT, GRID, HALF, ISLAND_HALF, ROAD_LINES, SIDEWALK_OFFSET, TILE } from '../../core/constants';
+import { BEACH_DEPTH, DISTRICT_SPLIT, GRID, HALF, ISLAND_HALF, QUAY_Z0, QUAY_Z1, ROAD_LINES, SIDEWALK_OFFSET, TILE } from '../../core/constants';
 import type { Vec3 } from '../../core/math';
 import { assetByIdAll as assetById, type AssetDef } from '../../data/assets';
 import type { ColliderKind } from '../../systems/CollisionSystem';
 import { TINTS } from './palettes';
 import { seeded } from './rng';
-import type { CityLayout, ClimbRoute, LayoutDistrict, LayoutLight, LayoutRoadTile, LayoutTier, Placement } from './types';
+import type { CityLayout, ClimbRoute, LayoutDistrict, LayoutLight, LayoutRoadTile, LayoutTier, Placement, QuayFitting } from './types';
 
 /** Tile centre (world units). */
 export const tileX = (c: number): number => (c + 0.5) * TILE - HALF;
@@ -54,7 +54,13 @@ const KK = 'abcdefgh'.split('').map((s) => `city.building.neon_${s}`);
 const KK_PROPS = ['prop.kk_box_a', 'prop.kk_box_b', 'prop.kk_trash_a', 'prop.kk_trash_b', 'prop.kk_dumpster'];
 const SUBURB = 'abcdefghijklmn'.split('').map((s) => `city.building.suburb_${s}`);
 const IND = ['a', 'b', 'c', 'e', 'g', 'h', 'i', 'j'].map((s) => `city.building.industrial_${s}`);
-const CONTAINERS = ['a', 'b', 'c'].map((s) => `dock.shipping_container_${s}`);
+/** Container models with the yaw that lays the long side along world X. */
+const CONTAINER_MODELS: [string, number][] = [
+  ['dock.shipping_container_a', Math.PI / 2], ['dock.shipping_container_b', Math.PI / 2], ['dock.shipping_container_c', Math.PI / 2],
+  ['dock.container_q', 0], ['dock.container_red', 0], ['dock.cargo_container_a', Math.PI / 2], ['dock.cargo_container_b', Math.PI / 2],
+];
+/** Container paints (multiplied onto the model colour). */
+const CONTAINER_TINTS = [0xffffff, 0xff9a80, 0x7fb0ff, 0xffd070, 0x86c99a, 0xd0d4dc, 0xe05a50, 0xb090e0];
 const PARK_TREES = ['nature.tree_oak', 'nature.tree_fat', 'nature.tree_default', 'nature.tree_tall', 'nature.tree_simple'];
 const SCATTER = ['nature.plant_bush', 'nature.plant_bush_small', 'nature.flower_red_a', 'nature.flower_yellow_a', 'nature.flower_purple_a'];
 const PALMS = ['nature.tree_palm_tall', 'nature.tree_palm_bend', 'nature.pirate_palm_bend', 'nature.tree_palm_short'];
@@ -263,38 +269,51 @@ export function buildCityLayout(seed: number, tier: LayoutTier): CityLayout {
           if (inLot(px, pz, cx, cz, 8.4) && clear(px, pz, 1.6)) add(pick2(CAR_IDS), px, pz, yaw + (rd() < 0.5 ? 0 : Math.PI), 1, { kind: 'furniture' });
         }
       } else if (d === 'docks') {
-        if (roll < 0.42) {
+        if (roll < 0.35) { // warehouse with loading-bay clutter
           const id = fitting(IND, yaw, 8.9);
           add(id, cx, cz, yaw, 1, { tint: pick(TINTS.docks) });
           const f = half(id, yaw);
           const depth = Math.abs(fx) * f.hx + Math.abs(fz) * f.hz;
-          const pool = ['dock.crate', 'dock.crate_bottles', 'dock.barrel', 'dock.cargo_pile_a', 'dock.cargo_pile_b'];
-          for (let i = 0; 9.4 - depth > 1.6 && i < n(3) + 1; i++) {
-            const lat = (rng() - 0.5) * 8;
-            const px = cx + fx * (depth + 1.1) + sx * lat;
-            const pz = cz + fz * (depth + 1.1) + sz * lat;
-            if (inLot(px, pz, cx, cz) && clear(px, pz, 0.9)) add(pick(pool), px, pz, rng() * 6.28, 1);
+          const pool = ['dock.crate', 'dock.crate_bottles', 'dock.barrel', 'dock.barrel', 'dock.crate', 'prop.retro_pallet', 'prop.retro_pallet'];
+          for (let i = 0; 9.4 - depth > 1.6 && i < n(4) + 1; i++) {
+            const lat = (rng() - 0.5) * 9;
+            const px = cx + fx * (depth + 1.2) + sx * lat;
+            const pz = cz + fz * (depth + 1.2) + sz * lat;
+            if (inLot(px, pz, cx, cz) && clear(px, pz, 0.9)) {
+              const pid = pick(pool);
+              const pp = add(pid, px, pz, rng() * 6.28, pid === 'prop.retro_pallet' ? 1 : 1);
+              if (pp && pid === 'prop.retro_pallet' && rng() < 0.6) add('dock.crate', px, pz, rng() * 6.28, 0.9, { y: 0.18, kind: null });
+            }
           }
-          if (rng() < 0.3) { const px = cx - fx * 0 + sx * 8.2, pz = cz + sz * 8.2; if (clear(px, pz, 3.2)) add('dock.water_tower', px, pz, 0, 0.7); }
-        } else {
+          if (rng() < 0.3) { const px = cx + sx * 8.2, pz = cz + sz * 8.2; if (clear(px, pz, 3.2)) add('dock.water_tower', px, pz, 0, 0.7); }
+          if (rng() < 0.4) { const px = cx - fx * 2 + sx * 8, pz = cz - fz * 2 + sz * 8; if (clear(px, pz, 3)) add('veh.truck_flat', px, pz, yaw + Math.PI / 2, 1, { kind: 'furniture' }); }
+        } else { // container yard: rows of 1-3 high stacks in mixed colours and models
           for (let row = 0; row < 3; row++) {
             for (let col = 0; col < 2; col++) {
-              if (rng() < 0.15) continue;
+              if (rng() < 0.12) continue;
               const x = cx - 4 + col * 8;
               const z = cz - 6 + row * 6;
-              const stack = rng() < 0.35 ? 2 : 1;
-              for (let s = 0; s < stack; s++) add(pick(CONTAINERS), x, z, Math.PI / 2, 1, { y: s * 2.6, kind: s === 0 ? 'building' : null });
-              if (stack === 2) { const p = placements[placements.length - 2]; if (p?.collider) p.collider.max.y = 2.6 * 2 + 0.01; }
-              else {
-                const px = x + (col === 0 ? -4.0 : 4.0);
+              const stack = 1 + Math.floor(rng() * 3);
+              const model = pick(CONTAINER_MODELS);
+              const tint = pick(CONTAINER_TINTS);
+              let y = 0;
+              let base: Placement | null = null;
+              for (let s = 0; s < stack; s++) {
+                const pl = add(model[0], x, z, model[1], 1, { y, tint, kind: s === 0 ? 'building' : null });
+                if (s === 0) base = pl;
+                y += half(model[0], model[1]).h;
+              }
+              if (base?.collider) base.collider.max.y = y + 0.01;
+              if (stack === 1) {
+                const px = x + (col === 0 ? -4.4 : 4.4);
                 add('dock.crate', px, z, 0, 1.2);
                 add('dock.crate', px, z + 0.1, 0, 1.2, { y: 1.0, kind: null });
-                const top: Vec3 = { x, y: 2.6, z };
+                const top: Vec3 = { x, y, z };
                 if (rng() < 0.5) { fishSpots.push(top); climbRoutes.push({ steps: [{ x: px, y: 1.0, z }], top }); }
               }
             }
           }
-          for (let i = 0; i < n(3); i++) { const px = cx + (rng() - 0.5) * 16; const pz = cz + 8.2; if (clear(px, pz, 1.2)) add(pick(['dock.barrel', 'dock.cargo_pile_a', 'dock.crate_bottles']), px, pz, rng() * 6.28, 1); }
+          for (let i = 0; i < n(4); i++) { const px = cx + (rng() - 0.5) * 16; const pz = cz + 8.2; if (clear(px, pz, 1.2)) add(pick(['dock.barrel', 'dock.barrel', 'dock.crate', 'dock.crate_bottles', 'prop.retro_pallet']), px, pz, rng() * 6.28, 1); }
         }
       }
     }
@@ -409,12 +428,53 @@ export function buildCityLayout(seed: number, tier: LayoutTier): CityLayout {
     }
   }
 
-  // ----------------------------------------------------------- docks waters (east quay, z 60..190)
+  // ----------------------------------------------------------- docks quay (east waterfront, z QUAY_Z0..QUAY_Z1)
+  const rq = seeded((seed ^ 0xd0c4d0c4) >>> 0);
+  const pickq = <T>(a: readonly T[]): T => a[Math.floor(rq() * a.length)] as T;
+  const quay: QuayFitting[] = [];
+  const QX = ISLAND_HALF;
+  // bollards every 6 m at the quay edge, cleats halfway between
+  for (let z = QUAY_Z0 + 3; z < QUAY_Z1 - 2; z += 6) {
+    quay.push({ kind: 'bollard', x: QX - 0.9, z, yaw: 0 });
+    quay.push({ kind: 'cleat', x: QX - 0.9, z: z + 3, yaw: Math.PI / 2 });
+  }
+  // harbour lamps along the quay (arm over the water)
+  const HL = LAMPS['prop.light_square'];
+  if (HL) for (let z = QUAY_Z0 + 12; z < QUAY_Z1 - 6; z += 24) {
+    const x = QX - 2.6;
+    if (side('prop.light_square', x, z, Math.atan2(-1, 0), 1, { y: 0, col: 'pole' })) lights.push({ kind: 'lamp', x: x + HL.reach, y: HL.h, z, color: HL.color, radius: 10 });
+  }
+  // gantry cranes on the quay (the 32 m model is scaled down to read as a harbour crane next to the 2.6 m containers)
+  for (const z of [88, 158]) add('dock.crane', HALF + 7.5, z, Math.PI / 2, 0.6, { kind: 'furniture' });
+  // container stacks and cargo staged between the road and the quay edge
+  for (let z = QUAY_Z0 + 12; z < QUAY_Z1 - 8; z += 9) {
+    if (Math.abs(z - 88) < 7 || Math.abs(z - 158) < 7 || rq() < 0.3) continue;
+    const x = HALF + 3.5 + (rq() < 0.5 ? 0 : 8);
+    const stack = 1 + Math.floor(rq() * 3);
+    const model = pickq(CONTAINER_MODELS);
+    const tint = pickq(CONTAINER_TINTS);
+    let y = 0;
+    let base: Placement | null = null;
+    for (let k = 0; k < stack; k++) {
+      const pl = add(model[0], x, z, model[1], 1, { y, tint, kind: k === 0 ? 'building' : null });
+      if (k === 0) base = pl;
+      y += half(model[0], model[1]).h;
+    }
+    if (base?.collider) base.collider.max.y = y + 0.01;
+  }
+  for (let z = QUAY_Z0 + 8; z < QUAY_Z1 - 4; z += 10) {
+    const x = QX - 4.4 - rq() * 1.5;
+    if (rq() < 0.55 && clear(x, z, 1.6)) add(pickq(['dock.crate', 'dock.barrel', 'dock.barrel', 'dock.crate_bottles', 'prop.retro_pallet', 'dock.crate']), x, z, rq() * 6.28, 1);
+  }
+  for (const z of [72, 134]) add('veh.truck_flat', HALF + 3.2, z, Math.PI, 1, { kind: 'furniture' });
+  // ships at anchor, tugs and boats beyond the quay, two fishing boats moored along it
   const ships: [string, number][] = [['boat.ship_cargo_a', 100], ['boat.ship_small', 168]];
   for (const [id, z] of ships) add(id, ISLAND_HALF + 12, z, 0, 1, { y: -0.3, kind: null });
   ['boat.tug_a', 'boat.fishing_small', 'boat.speed_e', 'boat.row_large', 'boat.tow_a', 'boat.speed_a'].forEach((id, i) => add(id, ISLAND_HALF + 9 + (i % 2) * 8, 66 + i * 21 + (i === 3 ? 6 : 0), Math.PI / 2 + (rng() - 0.5) * 0.3, 1, { y: -0.45, kind: null }));
+  for (const [id, z] of [['boat.fishing_small', 126], ['boat.fishing_small', 184], ['boat.row_large', 146]] as const) add(id, ISLAND_HALF + 2.4, z, (rq() - 0.5) * 0.1, 1, { y: -0.45, kind: null });
   for (let z = 70; z < 190; z += 22) add(rng() < 0.5 ? 'dock.buoy' : 'dock.buoy_flag', ISLAND_HALF + 28 + rng() * 4, z, 0, 1, { y: -0.4, kind: null });
-  for (let z = 62; z < 190; z += 16) add('dock.platform_planks', HALF + 8.2, z + 4, Math.PI / 2, 1.2, { kind: null });
+  // wooden piers over the water (engine-drawn plank decks on piles)
+  for (const z of [77, 119, 160]) quay.push({ kind: 'pier', x: QX, z, yaw: 0, len: 13 });
 
   // ----------------------------------------------------------------------------------- beach
   const beachMid = HALF + BEACH_DEPTH / 2;
@@ -437,6 +497,7 @@ export function buildCityLayout(seed: number, tier: LayoutTier): CityLayout {
       const [x, z] = at(from + rng() * (to - from), -5 + rng() * 9);
       if (dockSide(x, z) || !clear(x, z, 1.2)) continue;
       const id = pick(SHORE);
+      if ((id.includes('rock') || id.includes('stone')) && Math.max(Math.abs(x), Math.abs(z)) < HALF + 3.6) continue; // rock colliders must not reach the ring road
       add(id, x, z, rng() * 6.28, 0.8 + rng() * 0.6, { kind: id.includes('rock') || id.includes('stone') ? 'furniture' : null });
     }
     for (const frac of [0.28, 0.68]) {
@@ -469,6 +530,7 @@ export function buildCityLayout(seed: number, tier: LayoutTier): CityLayout {
     seed,
     tier,
     placements,
+    quay,
     lights,
     instancedGroups,
     roads,

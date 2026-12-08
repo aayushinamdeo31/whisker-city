@@ -73,3 +73,8 @@ export const PALETTE = {
   ground: 0x2b2d42,
   sun: 0xffb36b,
 } as const;
+
+/** Z range of the docks quay on the east waterfront (port yard replaces the sand there). */
+export const QUAY_Z0 = 55;
+/** See QUAY_Z0. */
+export const QUAY_Z1 = 195;

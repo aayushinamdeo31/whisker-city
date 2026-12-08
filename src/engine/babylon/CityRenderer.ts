@@ -8,6 +8,7 @@ import { placement } from '../shared/assetMath';
 import type { BabylonRenderPort } from './BabylonRenderPort';
 import { extractParts, placementMatrix, type PartGeo } from './city/geometry';
 import { MergeBucket } from './city/MergeBucket';
+import { addQuayFittings } from './city/quayFittings';
 import { NightGlow } from './city/NightGlow';
 import { bulb, linear, litWindows, pool, rng32 } from './city/nightParts';
 import { findGlassPanes, type GlassPane } from './city/windows';
@@ -127,6 +128,22 @@ export class CityRenderer {
           if (w) a.win.add(w, _m, 1, 1, 1);
         }
       }
+    }
+    // quay bollards and cleats: generated iron fittings, grouped per chunk into the shared flat-colour bucket
+    const fitByChunk = new Map<Acc, typeof layout.quay>();
+    for (const f of layout.quay) {
+      const a = accAt(f.x, f.z);
+      const list = fitByChunk.get(a);
+      if (list) list.push(f);
+      else fitByChunk.set(a, [f]);
+      a.chunk.nx0 = Math.min(a.chunk.nx0, f.x - 4); a.chunk.nx1 = Math.max(a.chunk.nx1, f.x + 4);
+      a.chunk.nz0 = Math.min(a.chunk.nz0, f.z - 4); a.chunk.nz1 = Math.max(a.chunk.nz1, f.z + 4);
+    }
+    for (const [a, list] of fitByChunk) {
+      const key = 'flat|0|1';
+      let s = a.solid.get(key);
+      if (!s) a.solid.set(key, (s = { b: new MergeBucket(), mat: this.flatMaterial(), cast: false, near: true }));
+      addQuayFittings(s.b, s.mat, list);
     }
     // lamp bulbs, neon tubes and light pools
     for (const l of layout.lights) {

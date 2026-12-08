@@ -1,4 +1,4 @@
-import { BEACH_DEPTH, GRID, HALF, ISLAND_HALF, ROAD_HALF_W, TILE } from '../../core/constants';
+import { BEACH_DEPTH, GRID, HALF, ISLAND_HALF, QUAY_Z0, QUAY_Z1, ROAD_HALF_W, TILE } from '../../core/constants';
 import { RoadGraph, tileCenterX, tileCenterZ, worldToTile, type RoadTile } from '../RoadGraph';
 import { districtOfTile } from './buildCityLayout';
 
@@ -16,7 +16,7 @@ const lotHash = (c: number, r: number): number => (Math.imul((c * 73856093) ^ (r
 const A = ROAD_HALF_W;
 
 /** What a quad is made of (one merged mesh per kind). */
-export type SurfaceKind = 'asphalt' | 'slab' | 'kerb' | 'flat' | 'concrete' | 'grass' | 'sand' | 'mark' | 'markY';
+export type SurfaceKind = 'asphalt' | 'slab' | 'kerb' | 'flat' | 'concrete' | 'yard' | 'grass' | 'sand' | 'mark' | 'markY';
 
 /** A planar quad, corners in winding order seen from above/outside (counter-clockwise). Coordinates are [x, y, z] x4 flattened. */
 export interface Surface {
@@ -193,7 +193,7 @@ export function buildGroundPlan(roads: RoadGraph = new RoadGraph()): GroundPlan 
     for (let c = 0; c < GRID; c++) {
       if (byTile(c, r)) continue;
       const d = districtOfTile(c, r);
-      const kind: SurfaceKind = d === 'heights' || (d === 'downtown' && lotHash(c, r) < 0.4) || (d === 'docks' && lotHash(c, r) < 0.12) ? 'grass' : 'concrete';
+      const kind: SurfaceKind = d === 'docks' ? 'yard' : d === 'heights' || (d === 'downtown' && lotHash(c, r) < 0.4) ? 'grass' : 'concrete';
       surfaces.push(topQuad(kind, tileCenterX(c) - T, tileCenterZ(r) - T, tileCenterX(c) + T, tileCenterZ(r) + T, 0));
     }
   }
@@ -205,7 +205,11 @@ export function buildGroundPlan(roads: RoadGraph = new RoadGraph()): GroundPlan 
   sand(-E, -E, E, -HALF);
   sand(-E, HALF, E, E);
   sand(-E, -HALF, -HALF, HALF);
-  sand(HALF, -HALF, E, HALF);
+  // docks quay: the east beach between QUAY_Z0 and QUAY_Z1 is port yard (concrete) up to the water, with a vertical quay face
+  sand(HALF, -HALF, E, QUAY_Z0);
+  sand(HALF, QUAY_Z1, E, HALF);
+  surfaces.push(topQuad('yard', HALF, QUAY_Z0, E, QUAY_Z1, 0));
+  surfaces.push(wall('kerb', E, QUAY_Z0, E, QUAY_Z1, -1, 0, 1, 0));
   const SLOPE = 7;
   const DEPTH = -1.0;
   // outward sloping quads (normal tilted up/outward is approximated by +Y)
@@ -221,7 +225,10 @@ export function buildGroundPlan(roads: RoadGraph = new RoadGraph()): GroundPlan 
   slope(-E, -E, E, -E, 0, -1);
   slope(-E, E, E, E, 0, 1);
   slope(-E, -E, -E, E, -1, 0);
-  slope(E, -E, E, E, 1, 0);
+  slope(E, -E, E, QUAY_Z0, 1, 0);
+  slope(E, QUAY_Z1, E, E, 1, 0);
+  // below the quay: seabed at the bottom of the quay face instead of a beach skirt
+  surfaces.push(topQuad('sand', E, QUAY_Z0, E + SLOPE, QUAY_Z1, DEPTH));
   void BEACH_DEPTH;
 
   const onSlab = (x: number, z: number): boolean => {
