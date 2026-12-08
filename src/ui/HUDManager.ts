@@ -1,4 +1,5 @@
 import type { LoadedAssets } from '../assets/AssetLoader';
+import { GROUP_CREDITS, buildCredits } from './credits';
 import { GRID, HALF, ISLAND_HALF, MAX_STARS, TILE } from '../core/constants';
 import type { QualityTier } from '../core/Quality';
 import { forwardOf, makeCanvas } from '../core/util';
@@ -117,6 +118,7 @@ export class HUDManager {
     this.mctx = ctx;
     this.mapLayer = this.renderMapLayer();
     this.wirePause();
+    this.wireCredits();
   }
 
   show(): void {
@@ -426,6 +428,7 @@ export class HUDManager {
         h?.onSave();
         this.toast('Game saved', 1200);
       } else if (act === 'new') confirm.classList.remove('hidden');
+      else if (act === 'credits') this.showCredits();
       else if (act === 'new-no') confirm.classList.add('hidden');
       else if (act === 'new-yes') {
         confirm.classList.add('hidden');
@@ -435,6 +438,100 @@ export class HUDManager {
     (this.el('quality-select') as HTMLSelectElement).addEventListener('change', (e) => {
       this.pauseHandlers?.onQuality((e.target as HTMLSelectElement).value as QualityTier | 'auto');
     });
+  }
+
+  // ----------------------------------------------------------------------- credits
+  private creditsOpener: HTMLElement | null = null;
+
+  /** True while the Credits panel is open. */
+  get creditsOpen(): boolean {
+    return !this.el('credits').classList.contains('hidden');
+  }
+
+  /** Open the Credits panel (main menu + pause menu). Esc / BACK / tap on the backdrop closes it; focus returns to the opener. */
+  showCredits(): void {
+    if (this.creditsOpen) return;
+    const body = this.el('credits-body');
+    if (!body.firstChild) this.renderCredits(body);
+    this.creditsOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.el('credits').classList.remove('hidden');
+    window.addEventListener('keydown', this.onCreditsKey, true);
+    this.el('credits-close').focus();
+  }
+
+  /** Close the Credits panel. */
+  closeCredits(): void {
+    if (!this.creditsOpen) return;
+    this.el('credits').classList.add('hidden');
+    window.removeEventListener('keydown', this.onCreditsKey, true);
+    this.creditsOpener?.focus();
+    this.creditsOpener = null;
+  }
+
+  private wireCredits(): void {
+    this.el('credits-btn').addEventListener('click', () => this.showCredits());
+    this.el('credits-close').addEventListener('click', () => this.closeCredits());
+    this.el('credits').addEventListener('click', (e) => {
+      if (e.target === this.el('credits')) this.closeCredits();
+    });
+  }
+
+  /** Capture-phase: keeps Esc/P/Enter from reaching the pause toggle or the splash start shortcut; Tab is trapped on the two controls. */
+  private readonly onCreditsKey = (e: KeyboardEvent): void => {
+    const body = this.el('credits-body');
+    const close = this.el('credits-close');
+    if (e.code === 'Escape' || e.code === 'KeyP') { e.stopPropagation(); e.preventDefault(); this.closeCredits(); return; }
+    if (e.code === 'Tab') {
+      e.stopPropagation();
+      e.preventDefault();
+      (document.activeElement === close ? body : close).focus();
+      return;
+    }
+    e.stopPropagation(); // keyup is not swallowed so held keys cannot stick
+    if (e.code === 'ArrowDown' || e.code === 'PageDown') { body.scrollBy({ top: e.code === 'PageDown' ? body.clientHeight * 0.9 : 60 }); e.preventDefault(); }
+    else if (e.code === 'ArrowUp' || e.code === 'PageUp') { body.scrollBy({ top: e.code === 'PageUp' ? -body.clientHeight * 0.9 : -60 }); e.preventDefault(); }
+    else if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') && document.activeElement !== close) e.preventDefault();
+  };
+
+  private renderCredits(root: HTMLElement): void {
+    const add = (tag: string, text: string, cls?: string): HTMLElement => {
+      const n = document.createElement(tag);
+      n.textContent = text;
+      if (cls) n.className = cls;
+      root.appendChild(n);
+      return n;
+    };
+    const link = (p: HTMLElement, url: string, label = url): void => {
+      const a = document.createElement('a');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = label;
+      p.appendChild(a);
+    };
+    add('h3', 'GAME');
+    add('p', 'Whisker City. Tim Tim and the city are original to this game.');
+    add('h3', 'MODELS THAT NEED ATTRIBUTION');
+    const all = buildCredits();
+    for (const c of all.filter((x) => x.attribution)) {
+      const p = add('p', `"${c.title}" by ${c.author} (${c.licence}, ${c.uses} model${c.uses === 1 ? '' : 's'}). `);
+      link(p, c.page);
+      if (c.changes) p.appendChild(document.createTextNode(` Changes: ${c.changes}`));
+    }
+    add('h3', 'FREE-TO-USE ASSET PACKS (CC0)');
+    for (const g of GROUP_CREDITS) {
+      const p = add('p', `${g.name}: ${g.note}. `);
+      link(p, g.url);
+    }
+    add('h3', 'MORE CC0 MODELS');
+    for (const c of all.filter((x) => !x.attribution)) {
+      const p = add('p', `${c.title} by ${c.author} `);
+      const lic = document.createElement('span');
+      lic.className = 'cr-lic';
+      lic.textContent = `(${c.licence}) `;
+      p.appendChild(lic);
+      link(p, c.page, 'source');
+    }
   }
 
   // ----------------------------------------------------------------------- death screen

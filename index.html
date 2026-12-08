@@ -29,6 +29,7 @@
         <div id="menu-summary" class="hidden"></div>
         <button id="start-btn" type="button" disabled>GAME START</button>
         <button id="newgame-btn" type="button" class="hidden">NEW GAME</button>
+        <button id="credits-btn" type="button" class="menu-link">CREDITS</button>
         <div id="controls-help">
           <span><b>WASD</b> move</span><span><b>Shift</b> sprint</span><span><b>Space</b> jump</span>
           <span><b>LMB</b>/<b>J</b> attack</span><span><b>E</b> interact</span><span><b>1-5</b>/<b>Wheel</b> weapons</span>
@@ -106,6 +107,7 @@
         <button type="button" data-pause="resume">RESUME</button>
         <button type="button" data-pause="save">SAVE</button>
         <button type="button" data-pause="new">NEW GAME</button>
+        <button type="button" data-pause="credits">CREDITS</button>
         <div id="pause-confirm" class="hidden">
           <span>Erase progress and start over?</span>
           <button type="button" data-pause="new-yes">YES, START OVER</button>
@@ -118,6 +120,15 @@
           </select>
         </label>
         <small>Press P to resume</small>
+      </div>
+    </div>
+
+    <div id="credits" class="hidden" role="dialog" aria-modal="true" aria-labelledby="credits-title">
+      <div id="credits-card">
+        <h2 id="credits-title">CREDITS</h2>
+        <div id="credits-body" tabindex="0"></div>
+        <button id="credits-close" type="button">BACK</button>
+        <small>Esc to close</small>
       </div>
     </div>
 
