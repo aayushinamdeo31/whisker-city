@@ -10,6 +10,11 @@
 - **Engine (2026-12-07): migrate COMPLETELY to Babylon.js, all models from diverse open-source assets, proper lighting.** Plan and phases M0–M4 in `docs/ADR-002-babylon-migration.md` (supersedes WP10–WP12). Tim Tim keeps his look; his new glTF needs user approval via screenshot.
 - Keep all changes inside this folder. Test in Chromium. The game must work in desktop and mobile browsers.
 
+## Publishing (user decision 2026-12-09)
+- Public repo https://github.com/aayushinamdeo31/whisker-city (`origin`). Every push to `main` runs `.github/workflows/pages.yml` (tsc, vitest, build) and deploys to **https://aayushi.dev/whisker-city/**.
+- Listed on aayushi.dev in `~/Projects/aayushinamdeo31.github.io/data/games.js` next to Kitty Come Home.
+- Push after each verified milestone (main session only; agents commit locally, never push).
+
 ## Status (update this table whenever a WP changes state)
 | WP | Scope | Status |
 |---|---|---|
