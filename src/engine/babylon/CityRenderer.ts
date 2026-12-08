@@ -11,7 +11,7 @@ import { averageAlbedo, buildImpostors } from './city/impostors';
 import { MergeBucket } from './city/MergeBucket';
 import { addQuayFittings } from './city/quayFittings';
 import { NightGlow } from './city/NightGlow';
-import { bulb, linear, litWindows, pool, rng32 } from './city/nightParts';
+import { bulb, fallbackWindows, linear, litWindows, pool, rng32 } from './city/nightParts';
 import { findGlassPanes, type GlassPane } from './city/windows';
 
 /** Distance (m) beyond which merged detail chunks are replaced by the impostor skyline, per tier (M5). */
@@ -129,8 +129,15 @@ export class CityRenderer {
         let r = panes.get(p.assetId);
         const pal = port.entry(p.assetId)?.palette;
         if (!r) panes.set(p.assetId, (r = pal ? findGlassPanes(geo, def.scale, pal) : []));
-        if (r.length) {
-          const w = litWindows(r, p.district, rng32(Math.floor(p.pos.x * 31 + p.pos.z * 17 + 1e5)));
+        const rnd = rng32(Math.floor(p.pos.x * 31 + p.pos.z * 17 + 1e5));
+        const c = p.collider;
+        // palette detection can miss most glass (curtain walls, odd textures): then strips are laid on the footprint faces
+        const sparse = c ? r.length < ((c.max.x - c.min.x) + (c.max.z - c.min.z)) * 2 * (c.max.y - c.min.y) / 25 : false;
+        if (c && sparse) {
+          const w = fallbackWindows(c.min, c.max, p.district, rnd);
+          if (w) a.win.add(w, IDENT, 1, 1, 1);
+        } else if (r.length) {
+          const w = litWindows(r, p.district, rnd);
           if (w) a.win.add(w, _m, 1, 1, 1);
         }
       }

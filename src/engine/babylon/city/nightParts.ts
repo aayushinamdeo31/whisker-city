@@ -19,6 +19,58 @@ const PALETTES: Record<LayoutDistrict, Palette> = {
   beach: { lit: 0.3, colors: pal([0xffd9a0, 1]) },
 };
 
+/** Per-building lit share of its windows, 40-70 % (the district only decides the colours). */
+function litFraction(rnd: () => number): number {
+  return 0.4 + rnd() * 0.3;
+}
+
+/**
+ * Fallback lit windows for buildings whose glass could not be detected: a grid of emissive quads (1.3 x 1.4 m every
+ * 3 x 3.2 m, from 1.8 m up) on the four faces of the footprint box, 5 cm off the wall, in world space.
+ */
+export function fallbackWindows(
+  min: { x: number; y: number; z: number },
+  max: { x: number; y: number; z: number },
+  district: LayoutDistrict,
+  rnd: () => number,
+): PartGeo | null {
+  const p = PALETTES[district];
+  const lit = litFraction(rnd);
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const col: number[] = [];
+  const idx: number[] = [];
+  const quad = (ox: number, oy: number, oz: number, ux: number, uz: number, nx: number, nz: number, c: readonly number[], b: number): void => {
+    const base = pos.length / 3;
+    const w = 1.3, h = 1.4;
+    pos.push(ox, oy, oz, ox + ux * w, oy, oz + uz * w, ox + ux * w, oy + h, oz + uz * w, ox, oy + h, oz);
+    for (let k = 0; k < 4; k++) { nor.push(nx, 0, nz); col.push((c[0] as number) * b, (c[1] as number) * b, (c[2] as number) * b, 1); }
+    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  };
+  const colour = (): readonly number[] => {
+    let pick = rnd();
+    for (const cc of p.colors) { pick -= cc[3] as number; if (pick <= 0) return cc; }
+    return p.colors[0] as readonly number[];
+  };
+  const face = (x0: number, z0: number, x1: number, z1: number, nx: number, nz: number): void => {
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    const ux = (x1 - x0) / len, uz = (z1 - z0) / len;
+    for (let t = 0.9; t + 1.3 < len - 0.5; t += 2.6) {
+      for (let y = min.y + 1.5; y + 1.4 < max.y - 0.3; y += 3) {
+        if (rnd() > lit) continue;
+        quad(x0 + ux * t + nx * 0.05, y, z0 + uz * t + nz * 0.05, ux, uz, nx, nz, colour(), 0.75 + rnd() * 0.5);
+      }
+    }
+  };
+  // winding: counter-clockwise seen from outside, matching the glass panes (normals face outward)
+  face(max.x, min.z, min.x, min.z, 0, -1);
+  face(min.x, max.z, max.x, max.z, 0, 1);
+  face(min.x, min.z, min.x, max.z, -1, 0);
+  face(max.x, max.z, max.x, min.z, 1, 0);
+  if (!pos.length) return null;
+  return { material: null as never, pos: Float32Array.from(pos), nor: Float32Array.from(nor), uv: null, col: Float32Array.from(col), idx: Uint32Array.from(idx) };
+}
+
 /** Small deterministic generator (mulberry32). */
 export function rng32(seed: number): () => number {
   let a = seed >>> 0;
@@ -39,8 +91,9 @@ export function litWindows(panes: readonly GlassPane[], district: LayoutDistrict
   const p = PALETTES[district];
   const chosen: { pane: GlassPane; c: readonly number[]; b: number }[] = [];
   let verts = 0;
+  const lit = litFraction(rnd);
   for (const pane of panes) {
-    if (rnd() > p.lit) continue;
+    if (rnd() > lit) continue;
     let pick = rnd();
     let c = p.colors[0] as readonly number[];
     for (const cc of p.colors) { pick -= cc[3] as number; if (pick <= 0) { c = cc; break; } }
