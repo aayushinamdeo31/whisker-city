@@ -25,7 +25,7 @@
 │ engine services (existing) — Physics(Rapier), CollisionSystem,    │
 │   InputManager, AudioManager, HUDManager, Particles, CameraRig    │
 ├──────────────────────────────────────────────────────────────────┤
-│ world (static content) — CityBuilder, Vegetation, Ocean, Furniture│
+│ world (static content) — CityLayout + GroundPlan rendered by the Babylon adapter│
 │ entities (existing) — CatPlayer, PlayerCar, PoliceAI, CatModel    │
 └──────────────────────────────────────────────────────────────────┘
 ```

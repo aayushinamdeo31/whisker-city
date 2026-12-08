@@ -1,6 +1,6 @@
 # ADR-001: Engine boundary — stay on three.js now, be Babylon.js-ready
 
-Status: accepted (2026-12-06, user decision). Owner: design (Opus).
+Status: accepted (2026-12-06, user decision). Owner: design (Opus). Updated 2026-12-08: fully realised by M4 (three.js removed; `LEGACY_ALLOW` is empty and the boundary test bans `three` everywhere).
 
 ## Context
 - The game runs on three.js (renderer only) + Rapier (physics) + our own engine layer (systems pipeline, input, HUD, audio, save).

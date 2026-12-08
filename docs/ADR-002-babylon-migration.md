@@ -1,6 +1,6 @@
 # ADR-002: Full migration to Babylon.js, all models from open-source assets
 
-Status: accepted (2026-12-07, user: "move to babylon completely and use open source assets (diverse) for all models in the game with proper lighting"). Supersedes the WP10/WP11 split in ADR-001 (the ports/assets principles of ADR-001 still apply).
+Status: accepted (2026-12-07, user: "move to babylon completely and use open source assets (diverse) for all models in the game with proper lighting"). Supersedes the WP10/WP11 split in ADR-001 (the ports/assets principles of ADR-001 still apply). **Update 2026-12-08 (M4): implemented. Babylon is the only engine; `src/engine/three`, the legacy `src/world` procedural builders and the `three` dependency are deleted; the in-game Credits screen ships.**
 
 ## Scope
 - Rendering, cameras, lights, shadows, materials, particles, post-processing → **Babylon.js 8** (`@babylonjs/core`, `@babylonjs/loaders`, `@babylonjs/materials`), ES module imports (tree-shakable).

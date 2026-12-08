@@ -2,14 +2,16 @@
 
 A stylised, Vice-City-inspired open-world cat game. You are **Tim Tim**: claw crates, grab golden fish,
 steal a red convertible, and shake off the Bulldog Police with a cardboard box.
-Three.js + Vite + strict TypeScript, no other runtime dependencies.
+Babylon.js 8 (the only engine since M4) + Rapier physics + Vite + strict TypeScript. Models are CC0 / CC-BY glTF; the in-game **Credits** screen (main menu and pause menu) lists them.
 
 ```bash
 # Node 20.19+ (or 22.12+) is required by Vite 8.   Fedora: sudo dnf install nodejs
 npm install
-npm run dev          # http://localhost:5173
+npm run dev          # http://localhost:5173 (Babylon; ?test=1&step=fixed for the deterministic test mode)
 npm run build        # tsc --noEmit + vite build  ->  dist/
 npm run check:assets # every asset path used by the loader exists and is the right kind of file
+npm test:unit / npm run test:e2e   # vitest / Playwright (see AGENTS.md for the timeouts)
+# dev asset gallery: http://localhost:5173/asset-gallery.html?q=veh.&row=70
 ```
 
 ## Controls
@@ -50,52 +52,29 @@ fade out whenever they come between the camera and Tim Tim. (The original cat sp
 used on foot.)
 Measured tuning: 0 to 25 m/s in about 2.1 s, about 26 m to stop from top speed, stays flat at full lock at top speed.
 
-## 3D models (drop-in)
+## 3D models
 
-Put any of these binary glTF files in `public/assets/models/` and the game uses them automatically on the next load;
-anything missing falls back to the built-in model or card. Scale does not matter (each model is normalised), but models
-should face +Z. If one faces another way, set its yaw in `MODEL_YAW` in `src/assets/Models.ts`.
-
-| File | Replaces | Notes |
-| --- | --- | --- |
-| `tim_tim.glb` | built-in 3D cat (on foot and at the wheel) | rigged; clips named like Idle, Walk, Run, Jump, Attack (Sit optional) |
-| `bulldog_cop.glb` | foot cop card | rigged; Idle, Walk, Run |
-| `car_convertible_red.glb` | built-in convertible | wheels as separate nodes named `wheel...` / `tire...` |
-| `car_police_cruiser.glb` | built-in cruiser | same wheel naming |
-| `building_fish_diner.glb`, `building_paw_store.glb` | storefront cards | footprint about 10 x 6 units after normalising |
-| `prop_palm_tree.glb` | built-in palms | instanced across every palm |
-| `item_golden_fish.glb`, `item_yarn_ball.glb`, `item_milk_carton.glb` | collectible cards | spin and bob in place |
-
-Animation clip names are matched loosely (for example `Armature|Walk_Cycle` counts as Walk).
+Every visible thing is a glTF listed in `src/data/assets.ts` (+ `assets.gen.ts` / `assets.r2.gen.ts`) and spawned through the
+engine-neutral `RenderPort`; Tim Tim is `public/assets/models/timtim/tim_tim.glb`. See `docs/ASSETS.md` for sources, licences and the
+asset pipeline (`npm run assets:*`). The FBX conversion helper (`scripts/assets/fbx2glb.mjs`) and `scripts/assets/viewer/` still use three.js
+as an offline tool: run `npm i --no-save three` first; the game itself no longer depends on it.
 
 ## Architecture
 
 ```
-index.html                    splash + HUD + touch DOM
-src/main.ts                   boot flow: loading bar -> GAME START (unlocks AudioContext)
-src/core/Game.ts              per-frame orchestration of every system
-src/core/constants.ts         tuning (grid, speeds, police, camera...)
-src/assets/AssetLoader.ts     ONE THREE.LoadingManager for textures, images, video, audio decode, JSON
-src/world/CityBuilder.ts      12x12 grid, autotiled roads (InstancedMesh), Art-Deco blocks, coast, palms, rings
-src/world/RoadGraph.ts        tile classification/rotation + A* over the road graph
-src/world/WorldObjects.ts     breakable crates / tip-able props, collectibles
-src/entities/CatPlayer.ts     state machine, camera-relative sprite selection, jump/stamina/box
-src/entities/PlayerCar.ts     Rapier ray-cast vehicle (the drivable convertibles)
-src/entities/CarModel.ts      procedural 3D car + low-poly Tim Tim driver
-src/entities/CatModel.ts      built-in 3D Tim Tim (procedural, fur shader) with procedural animation
-src/entities/GltfCat.ts       Tim Tim from tim_tim.glb, clips mapped to game states
-src/assets/Models.ts          drop-in GLB list, normalisation, clip and wheel lookup
-src/world/PalmTrees.ts        instanced 3D palms (or prop_palm_tree.glb)
-src/entities/Car.ts           arcade body still used by the police cruisers
-src/systems/Physics.ts        fixed-step Rapier world, interpolation, contact-force events
-src/systems/SkidMarks.ts      instanced tyre marks
-src/entities/PoliceAI.ts      cruisers + foot cops: patrol / chase / search, real line of sight, sirens
-src/systems/CollisionSystem.ts spatial hash + circle-vs-Box3 sweep with vertical extent
-src/systems/AudioManager.ts   two looping sections of one buffer, crossfade, lowpass while driving, SFX
-src/systems/WantedSystem.ts, MissionSystem.ts, CameraRig.ts, InputManager.ts, Particles.ts
-src/ui/HUDManager.ts          stars, bars, counters, live cat-ear radar
-scripts/prepare_assets.py     offline art clean-up (see below)
-scripts/check_assets.mjs      asset path/type verification
+index.html                       splash + HUD + touch DOM + Credits overlay
+src/main.ts                      boot flow: loading bar -> menu -> GAME START (unlocks AudioContext)
+src/core/                        Game loop, GameContext, EventBus, contracts (math, combat, interact, Quality...)
+src/engine/ports/                engine-neutral ports (RenderPort, CameraPort, FxPort, LightingPort, ViewPort, EngineAdapter)
+src/engine/index.ts              createEngine(): returns the Babylon adapter
+src/engine/babylon/              the only engine code: app, render port, camera, lighting/sky/ocean, city, views, traffic, dev/ gallery
+src/engine/shared/               pure helpers shared by tests and the adapter (assetMath, clipMap)
+src/world/                       engine-neutral world: layout/ (CityLayout + GroundPlan), RoadGraph, TrafficFleet, GameWorld, types
+src/features/                    plug-in gameplay modules (combat, npc, traffic, districts, interact, save, time, companion)
+src/entities/, src/systems/      cat/car/police logic, Rapier Physics, CollisionSystem, Audio, Input, missions, wanted
+src/data/                        data tables: assets, weapons, shops, npcs
+src/ui/                          HUDManager (HUD, menus, Credits panel), credits.ts (Credits data)
+scripts/                         smoke.mjs (boot check), assets/ (offline asset pipeline), env/ (HDRI bake)
 ```
 
 ## About the shipped art (important)
