@@ -1,5 +1,7 @@
 # Whisker City
 
+**Play it:** https://aayushinamdeo31.github.io/whisker-city/ (desktop and mobile browsers)
+
 A stylised, Vice-City-inspired open-world cat game. You are **Tim Tim**: claw crates, grab golden fish,
 steal a red convertible, and shake off the Bulldog Police with a cardboard box.
 Babylon.js 8 (the only engine since M4) + Rapier physics + Vite + strict TypeScript. Models are CC0 / CC-BY glTF; the in-game **Credits** screen (main menu and pause menu) lists them.
