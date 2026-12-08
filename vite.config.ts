@@ -34,7 +34,9 @@ function stripFakeMedia(): Plugin {
 }
 
 function manualChunks(id: string): string | undefined {
-	if (id.includes('node_modules/three')) return 'three';
+	if (/@babylonjs\/core\/(Shaders|ShadersWGSL)\//.test(id)) return undefined; // GLSL stays lazily loaded per material/effect
+	if (id.includes('node_modules/@babylonjs/loaders') || id.includes('node_modules/@babylonjs/materials')) return 'babylon-loaders';
+	if (id.includes('node_modules/@babylonjs/core')) return 'babylon-core';
 	if (id.includes('node_modules/@dimforge/rapier3d-compat')) return 'rapier';
 	return undefined;
 }
