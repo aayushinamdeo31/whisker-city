@@ -15,7 +15,7 @@ import { bulb, fallbackWindows, linear, litWindows, pool, rng32 } from './city/n
 import { findGlassPanes, type GlassPane } from './city/windows';
 
 /** Distance (m) beyond which merged detail chunks are replaced by the impostor skyline, per tier (M5). */
-export const CITY_VIEW_RADIUS = { low: 100, medium: 120, high: 140 } as const;
+export const CITY_VIEW_RADIUS = { low: 85, medium: 100, high: 115 } as const;
 
 /** Side of a spatial chunk: every chunk's merged meshes are frustum-culled and hidden by distance as a unit. */
 const CHUNK = 128;

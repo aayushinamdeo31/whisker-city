@@ -84,7 +84,7 @@ describe('buildCityLayout', () => {
       const l = layouts[t];
       expect(l.placements.length).toBeLessThan(budget[t]);
       const tinted = l.placements.filter((p) => p.tint !== undefined).length;
-      expect(tinted).toBeLessThan(600); // tint is a vertex colour in the merged Babylon chunks, so container colours are cheap
+      expect(tinted).toBeLessThan(900); // tint is a vertex colour in the merged Babylon chunks, so container colours are cheap
       expect(Object.keys(l.instancedGroups).length).toBeLessThan(120);
       for (const d of DISTRICTS) expect(l.placements.filter((p) => p.district === d).length).toBeLessThan(1800);
       const grouped = Object.values(l.instancedGroups).reduce((s, g) => s + g.length, 0);
@@ -187,7 +187,7 @@ describe('Rustwater Docks reads as an industrial port (M5)', () => {
 });
 
 describe('parked cars (M5)', () => {
-  const cars = (l: ReturnType<typeof buildCityLayout>) => l.placements.filter((p) => p.assetId.startsWith('veh.') && p.pos.y >= 0.15 && p.pos.y < 0.2 && p.collider && !p.hanging && p.pos.z === p.pos.z && /car_q|sports|suv|sedan|kk_taxi|truck_q|pickup|delivery|van/.test(p.assetId));
+  const cars = (l: ReturnType<typeof buildCityLayout>) => l.placements.filter((p) => p.assetId.startsWith('veh.') && p.pos.y >= 0.15 && p.pos.y < 0.2 && p.collider && !p.hanging && p.pos.z === p.pos.z && /car_q|sports|suv|truck_q|pickup/.test(p.assetId));
   it('line the kerbs of every district except the beach, entirely on the pavement and never overlapping other colliders', () => {
     const l = layouts.high;
     const cs = cars(l);

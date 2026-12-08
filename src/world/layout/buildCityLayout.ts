@@ -433,8 +433,8 @@ export function buildCityLayout(seed: number, tier: LayoutTier): CityLayout {
   const pickp = <T>(a: readonly T[]): T => a[Math.floor(rp() * a.length)] as T;
   /** Round-1/2 car models whose body material is a plain colour (safe to paint); other models keep their own colours. */
   const PAINTABLE = new Set(['veh.car_q', 'veh.car_q2', 'veh.sports_a', 'veh.sports_b', 'veh.suv_q']);
-  const parkedCars = ['veh.car_q', 'veh.car_q2', 'veh.car_q', 'veh.sports_a', 'veh.sports_b', 'veh.suv_q', 'veh.suv_q', 'veh.hatchback_sports', 'veh.sedan', 'veh.kk_taxi'];
-  const parkedWork = ['veh.truck_q', 'veh.pickup', 'veh.delivery', 'veh.van'];
+  const parkedCars = ['veh.car_q', 'veh.car_q2', 'veh.car_q', 'veh.sports_a', 'veh.sports_b', 'veh.suv_q', 'veh.suv_q', 'veh.sports_b'];
+  const parkedWork = ['veh.truck_q', 'veh.pickup'];
   /** Centre of a parked car: wholly on the raised pavement beside the asphalt (lateral = ROAD_HALF_W + 0.75, car half-width <= 1.2). */
   const PARK_LAT = ROAD_HALF_W + 1.0;
   /** True when (x, z) is on the raised pavement of a straight road tile (beside the asphalt strip). */

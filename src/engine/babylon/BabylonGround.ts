@@ -95,7 +95,7 @@ export class BabylonGround {
       mesh.isPickable = false;
       mesh.freezeWorldMatrix();
       mesh.doNotSyncBoundingInfo = true;
-      mesh.alwaysSelectAsActiveMesh = true;
+      mesh.alwaysSelectAsActiveMesh = g.name !== 'yard'; // the port yard only covers the south-east: let the frustum cull it elsewhere
       this.meshes.push(mesh);
     }
   }
