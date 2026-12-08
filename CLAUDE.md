@@ -32,7 +32,7 @@
 | M3a | Babylon boot behind `?engine=babylon`: city from CityLayout, camera, lighting/HDRI/shadows/post, ocean, glTF Tim Tim | ✅ done, verified (babylon e2e 17/19 — traffic stub; draw calls high 220–419, low 95–220 over budget; looks flat: brown ground, black buildings at night, no neon) |
 | M3c | Babylon art + perf pass: ground/sidewalk materials, district dressing density, night emissive windows/neon + GlowLayer + clustered lights, exposure/IBL fixes, static merge per chunk/material to hit budgets | 🔄 running |
 | M3b | Babylon views: traffic (TrafficFleet, carjack), cars, bulldog cops, cat citizens + crowd LOD, Tinkers, rats, Gloomites, Lumo, bombs, weapons, pickups, props; GameWorld interface | ✅ done, verified (babylon e2e 20/20; three 19/19 excl. draw-call; high draw calls 528–637 → M3c) |
-| M4 | Cut-over: default babylon, delete three + procedural models, Credits screen, phone perf | ⏳ |
+| M4 | Cut-over: Babylon default, delete src/engine/three + legacy src/world procedural + three dep, Credits screen, bundle split, phone perf | 🔄 running |
 
 ## Known issues (WP9 backlog — resolved 2026-12-07; remaining items carried into M-phases)
 - **Monkey-patching to remove:**
@@ -57,5 +57,5 @@
 ## Resume checklist
 1. Read this file, `docs/HLD.md` §9 (WP table), and the newest LLD sections (§13 onward).
 2. `npm run dev` (background), then `npx tsc --noEmit -p .`, `npx vitest run`, and `timeout -s KILL 200 node scripts/smoke.mjs /tmp/shot.png`.
-3. Check which 🔄 WPs actually finished by looking at file mtimes and the as-built notes in the LLD. Re-launch unfinished ones with the same ownership and the rules in AGENTS.md.
+3. `git log --oneline | head` shows the last verified milestones. Check which 🔄 WPs actually finished by looking at file mtimes and the as-built notes in the LLD. Re-launch unfinished ones with the same ownership and the rules in AGENTS.md.
 4. Shared agent rules for prompts are in AGENTS.md. Paste the relevant sections into each sub-agent prompt.

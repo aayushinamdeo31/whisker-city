@@ -1,6 +1,6 @@
 # AGENTS.md — rules for any agent working on Whisker City
 
-Whisker City is a browser open-world game. The player is **Tim Tim**, a cat. Stack: Vite 8, strict TypeScript, three.js 0.187 and Rapier3D-compat 0.21. A migration to Babylon.js is planned. This file is the contract for implementers; `CLAUDE.md` holds the live status.
+Whisker City is a browser open-world game. The player is **Tim Tim**, a cat. Stack: Vite 8, strict TypeScript, three.js 0.187 and Rapier3D-compat 0.21. Babylon.js 8 is replacing three.js (M4 removes three entirely). This file is the contract for implementers; `CLAUDE.md` holds the live status.
 
 ## Read before coding
 1. `docs/SPEC.md` says **what** to build, with acceptance criteria. Use only original names (§2); never use names, characters or art from existing games.
@@ -35,7 +35,7 @@ Whisker City is a browser open-world game. The player is **Tim Tim**, a cat. Sta
   - 2-space indent in new files.
 
 ## Ownership and parallel work
-- There is **no git repo**. Before risky edits, snapshot `src/` and `docs/` to the session scratchpad.
+- **Git (local only, since 2026-12-08):** commit iteratively at every verified milestone (tsc + vitest green at minimum). Stage only your own paths (`git add <paths>`, never `git add -A` while other agents run), message `<WP>: <what>` plus the session attribution trailer. Never push, never rewrite history, never commit `.asset-cache/`, `dist/`, logs, `.env*`, or `public/assets/audio/soundtrack.mpeg` (gitignored).
 - Edit only the files your work package owns (LLD §9 and each WP section). Read a shared file immediately before editing it, and keep the edit minimal; other agents may be editing it concurrently.
 - Ignore tsc errors in files you don't own, and report them. Judge your own work with `npx tsc --noEmit -p . 2>&1 | grep <your paths>`.
 
