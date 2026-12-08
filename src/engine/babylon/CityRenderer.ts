@@ -7,11 +7,15 @@ import type { CityLayout, Placement } from '../../world/layout/types';
 import { placement } from '../shared/assetMath';
 import type { BabylonRenderPort } from './BabylonRenderPort';
 import { extractParts, placementMatrix, type PartGeo } from './city/geometry';
+import { averageAlbedo, buildImpostors } from './city/impostors';
 import { MergeBucket } from './city/MergeBucket';
 import { addQuayFittings } from './city/quayFittings';
 import { NightGlow } from './city/NightGlow';
 import { bulb, linear, litWindows, pool, rng32 } from './city/nightParts';
 import { findGlassPanes, type GlassPane } from './city/windows';
+
+/** Distance (m) beyond which merged detail chunks are replaced by the impostor skyline, per tier (M5). */
+export const CITY_VIEW_RADIUS = { low: 100, medium: 120, high: 140 } as const;
 
 /** Side of a spatial chunk: every chunk's merged meshes are frustum-culled and hidden by distance as a unit. */
 const CHUNK = 128;
@@ -56,6 +60,8 @@ export class CityRenderer {
   readonly glow: NightGlow;
   private timer = 0;
   private flatMat: PBRMaterial | null = null;
+  /** Far-skyline impostor boxes (always on, one draw call). */
+  private impostor: Mesh | null = null;
   private meshTotal = 0;
   private vertTotal = 0;
 
@@ -151,6 +157,19 @@ export class CityRenderer {
       const rgb = hexLinear(l.color);
       a.win.add(bulb(l.x, l.y, l.z, rgb, l.kind === 'lamp' ? 0.42 : 0.5), IDENT, 1, 1, 1);
       if (l.kind === 'lamp') a.pool.add(pool(l.x, 0.16, l.z, l.radius * 0.72, rgb, 0.16), IDENT, 1, 1, 1);
+    }
+    // far-chunk LOD: one merged mesh of averaged-colour boxes standing in for every building-like placement
+    const avg = new Map<string, [number, number, number] | null>();
+    const imp = buildImpostors(layout.placements, this.flatMaterial(), (p) => {
+      if (!p.assetId.startsWith('city.building')) return [0.42, 0.42, 0.44];
+      let c = avg.get(p.assetId);
+      if (c === undefined) { const pal = port.entry(p.assetId)?.palette; avg.set(p.assetId, (c = pal ? averageAlbedo(pal) : null)); }
+      return c ?? [0.4, 0.4, 0.42];
+    });
+    if (imp) {
+      this.impostor = imp.build('city:impostors', port.scene, this.flatMaterial());
+      this.impostor.alwaysSelectAsActiveMesh = true;
+      this.impostor.receiveShadows = false;
     }
     for (const a of accs.values()) {
       for (const s of a.solid.values()) {

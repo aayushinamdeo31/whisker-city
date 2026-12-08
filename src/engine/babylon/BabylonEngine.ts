@@ -13,6 +13,7 @@ import { NPC_VIEW_ASSET_IDS } from './views/BabylonNpcViews';
 import { BabylonFx } from './BabylonFx';
 import { BabylonLighting } from './BabylonLighting';
 import { BabylonRenderPort } from './BabylonRenderPort';
+import { CITY_VIEW_RADIUS } from './CityRenderer';
 import { BabylonViews } from './BabylonViews';
 import { BabylonWorld } from './BabylonWorld';
 
@@ -111,7 +112,7 @@ export class BabylonEngine implements EngineAdapter {
     this.quality = q;
     this.app.setPixelRatio(q.pixelRatio);
     this.lighting.configure(q);
-    this.world?.city && (this.world.city.viewRadius = q.tier === 'high' ? 115 : q.tier === 'medium' ? 95 : 75);
+    this.world?.city && (this.world.city.viewRadius = CITY_VIEW_RADIUS[q.tier]);
     // placements are tier-dependent (density): a reload re-rolls the layout
     return tierChanged;
   }

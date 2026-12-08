@@ -27,7 +27,7 @@ function prism(material: Material, radius: number, y0: number, y1: number, sides
 }
 
 /** Axis-aligned box centred at (0, cy, 0) with full extents sx, sy, sz. */
-function box(material: Material, cy: number, sx: number, sy: number, sz: number): PartGeo {
+export function boxPart(material: Material, cy: number, sx: number, sy: number, sz: number): PartGeo {
   const hx = sx / 2, hy = sy / 2, hz = sz / 2;
   const faces: [number[], number[]][] = [
     [[0, 1, 0], [-hx, hy, -hz, -hx, hy, hz, hx, hy, hz, hx, hy, -hz]],
@@ -56,14 +56,14 @@ const _m = new Matrix();
 export function addQuayFittings(bucket: MergeBucket, material: Material, fittings: readonly QuayFitting[]): void {
   const post = prism(material, 0.17, 0, 0.5, 8);
   const cap = prism(material, 0.23, 0.5, 0.62, 8);
-  const plinth = box(material, 0.04, 0.5, 0.08, 0.2);
-  const horns = box(material, 0.14, 0.44, 0.1, 0.1);
-  const stem = box(material, 0.09, 0.12, 0.1, 0.12);
+  const plinth = boxPart(material, 0.04, 0.5, 0.08, 0.2);
+  const horns = boxPart(material, 0.14, 0.44, 0.1, 0.1);
+  const stem = boxPart(material, 0.09, 0.12, 0.1, 0.12);
   for (const f of fittings) {
     placementMatrix(f.x, 0, f.z, f.yaw, 1, _m);
     if (f.kind === 'pier') {
       const len = f.len ?? 12;
-      const deck = box(material, 0, len, 0.2, 2.8);
+      const deck = boxPart(material, 0, len, 0.2, 2.8);
       placementMatrix(f.x + len / 2 + 0.2, -0.12, f.z, f.yaw, 1, _m);
       bucket.add(deck, _m, 0.3, 0.17, 0.09);
       const pile = prism(material, 0.14, -1.2, 0.5, 6);

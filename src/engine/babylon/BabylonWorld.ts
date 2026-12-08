@@ -17,7 +17,7 @@ import type { ViewPort } from '../ports/ViewPort';
 import { BabylonGround } from './BabylonGround';
 import { BabylonOcean } from './BabylonOcean';
 import type { BabylonRenderPort } from './BabylonRenderPort';
-import { CityRenderer } from './CityRenderer';
+import { CITY_VIEW_RADIUS, CityRenderer } from './CityRenderer';
 import type { BabylonApp } from './BabylonApp';
 import { BabylonPickups } from './views/BabylonPickups';
 import { BabylonProps } from './views/BabylonProps';
@@ -33,8 +33,6 @@ export interface BabylonWorldDeps {
   baseUrl: string;
 }
 
-/** Chunk hide radius per tier (same numbers as the three AssetKit). */
-const VIEW_RADIUS = { low: 75, medium: 95, high: 115 } as const;
 
 /**
  * The Babylon world (ADR-002 M3a/M3b): a `GameWorld` whose static content is rendered from the engine-neutral CityLayout +
@@ -72,7 +70,7 @@ export class BabylonWorld implements GameWorld {
     this.oceanView = new BabylonOcean(app.scene, ISLAND_HALF);
 
     // ---- placements: instanced render + colliders
-    this.city = new CityRenderer(port, layout, this.collision, VIEW_RADIUS[deps.tier]);
+    this.city = new CityRenderer(port, layout, this.collision, CITY_VIEW_RADIUS[deps.tier]);
 
     // ---- sea walls (the beach ring is drivable, the sea is not)
     const big = 60;
