@@ -54,7 +54,15 @@ export class BabylonPickups implements GamePickups {
       if (!port.has(look.id)) continue;
       const hidden = Array.from({ length: look.slots }, () => ({ pos: { ...HIDDEN.pos }, scale: 0 }));
       const batch = port.spawnInstancedTinted(look.id, hidden);
-      for (const m of batch.meshes) m.alwaysSelectAsActiveMesh = true;
+      for (const m of batch.meshes) {
+        m.alwaysSelectAsActiveMesh = true;
+        // collectibles glow a little so a yarn ball is not a dark ball at night
+        const mat = m.material as { getClassName(): string; albedoTexture?: unknown; emissiveTexture?: unknown; emissiveColor?: { set(r: number, g: number, b: number): void } } | null;
+        if (mat && mat.getClassName() === 'PBRMaterial' && mat.emissiveColor) {
+          mat.emissiveTexture = mat.albedoTexture ?? null;
+          mat.emissiveColor.set(0.5, 0.5, 0.5);
+        }
+      }
       this.batches.set(key, batch);
       this.shown.set(key, 0);
     }

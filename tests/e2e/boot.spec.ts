@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { DRAW_BUDGET, ENGINE, advance, bootGame, dbg, state, type Booted } from './helpers';
+import { DRAW_BUDGET, advance, bootGame, dbg, state, type Booted } from './helpers';
 
 test.describe.serial('boot', () => {
 	let page: Page;
@@ -29,7 +29,7 @@ test.describe.serial('boot', () => {
 		await advance(page, 0.5);
 		const calls = (await dbg(page, 'drawCalls')) as number;
 		// Babylon (ADR-002 gate): the real low-tier budget. three is deleted in M4 and its procedural city overshoots by ~80, so it keeps a loose cap.
-		expect(calls).toBeLessThanOrEqual((DRAW_BUDGET['low'] ?? 160) + (ENGINE === 'babylon' ? 0 : 100));
+		expect(calls).toBeLessThanOrEqual((DRAW_BUDGET['low'] ?? 160));
 	});
 
 	test('pause toggles with P and resumes', async () => {

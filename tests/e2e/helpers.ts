@@ -48,8 +48,6 @@ export async function startFromSplash(page: Page): Promise<void> {
 }
 
 /** Query string for fast deterministic runs (LLD §12.2): low quality, seeded RNG, loop paused (use advance()). */
-/** Babylon is the only engine (M4). Kept only so boot.spec.ts (M3c-owned draw-call test) still compiles; remove its use there. */
-export const ENGINE = 'babylon' as const;
 export const TEST_QS = '?test=1&step=fixed';
 
 /** Step the simulation `seconds` of game time at 1/60 and render once. Returns game time. */

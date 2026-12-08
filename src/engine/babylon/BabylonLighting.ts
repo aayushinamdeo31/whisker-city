@@ -13,7 +13,7 @@ import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { CascadedShadowGenerator } from '@babylonjs/core/Lights/Shadows/cascadedShadowGenerator';
 import { GlowLayer } from '@babylonjs/core/Layers/glowLayer';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
-import { SSAO2RenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssao2RenderingPipeline';
+import type { SSAO2RenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssao2RenderingPipeline';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
@@ -296,12 +296,18 @@ export class BabylonLighting implements LightingPort {
     p.bloomKernel = 48;
     p.bloomScale = 0.5;
     if (post === 'full' && new URLSearchParams(window.location.search).get('ssao') !== '0') {
-      this.ssao = new SSAO2RenderingPipeline('ssao', this.scene, { ssaoRatio: 0.5, blurRatio: 0.5 }, [this.camera]);
-      this.ssao.radius = 2.2;
-      this.ssao.totalStrength = 0.8;
-      this.ssao.expensiveBlur = false;
-      this.ssao.samples = 8;
-      this.ssao.maxZ = 80;
+      // SSAO2 is high-tier only: its code loads as a separate chunk
+      const cam = this.camera;
+      void import('@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssao2RenderingPipeline').then(({ SSAO2RenderingPipeline: S }) => {
+        if (this.pipeline !== p || this.ssao) return;
+        const o = new S('ssao', this.scene, { ssaoRatio: 0.5, blurRatio: 0.5 }, [cam]);
+        o.radius = 2.2;
+        o.totalStrength = 0.8;
+        o.expensiveBlur = false;
+        o.samples = 8;
+        o.maxZ = 80;
+        this.ssao = o;
+      });
     }
     if (this.lastState) this.apply(this.lastState);
   }
