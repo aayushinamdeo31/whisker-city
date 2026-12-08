@@ -34,17 +34,20 @@ export function setPreferredTier(choice: QualityTier | 'auto' | null): void {
   preferred = isTier(choice) ? choice : null;
 }
 
-/** ?quality= overrides; else the saved choice (`setPreferredTier`); coarse pointer + weak device = low; coarse = medium; else high. */
+/**
+ * ?quality= overrides; else the saved choice (`setPreferredTier`); else a coarse pointer (phone/tablet) is low unless the
+ * device positively reports >= 8 GB and >= 8 cores (then medium); desktops are high. M5 measurement: medium on a 4x
+ * CPU-throttled Pixel 7 profile ran 24-27 fps, low 44-50 fps; Safari does not expose deviceMemory, so unknown = low.
+ */
 export function detectTier(): QualityTier {
   const q = new URLSearchParams(window.location.search).get('quality');
   if (isTier(q)) return q;
   if (preferred) return preferred;
   const coarse = window.matchMedia('(pointer: coarse)').matches;
   const nav = navigator as Navigator & { deviceMemory?: number };
-  const weak = (nav.deviceMemory ?? 8) <= 4 || (navigator.hardwareConcurrency ?? 8) <= 4;
-  if (coarse && weak) return 'low';
-  if (coarse) return 'medium';
-  return 'high';
+  if (!coarse) return 'high';
+  const strong = (nav.deviceMemory ?? 0) >= 8 && (navigator.hardwareConcurrency ?? 0) >= 8;
+  return strong ? 'medium' : 'low';
 }
 
 /** Concrete profile for a tier on this device. */

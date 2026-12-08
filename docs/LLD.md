@@ -208,7 +208,7 @@ WP1a registers: `teleport(x,z)`, `setFish(n)`, `save()`, `load()`, `wipeSave()`,
 ```ts
 export type QualityTier = 'low' | 'medium' | 'high';
 export interface QualityProfile { tier: QualityTier; pixelRatio: number; shadows: boolean; shadowMapSize: number; viewDistance: number; npcCap: number; trafficCap: number; antialias: boolean }
-export function detectTier(): QualityTier;      // coarse pointer + (deviceMemory<=4 || hardwareConcurrency<=4) => low; coarse => medium; else high. ?quality=low URL param overrides.
+export function detectTier(): QualityTier;      // coarse pointer => low unless deviceMemory>=8 && hardwareConcurrency>=8 (then medium); else high (M5). ?quality=low URL param overrides.
 export function profileFor(t: QualityTier): QualityProfile;
 ```
 
