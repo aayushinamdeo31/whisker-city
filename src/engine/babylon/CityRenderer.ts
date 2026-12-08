@@ -1,4 +1,5 @@
 import { Matrix } from '@babylonjs/core/Maths/math.vector';
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import type { Material } from '@babylonjs/core/Materials/material';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { CollisionSystem } from '../../systems/CollisionSystem';
@@ -53,6 +54,7 @@ export class CityRenderer {
   /** Night glow shared with the lighting. */
   readonly glow: NightGlow;
   private timer = 0;
+  private flatMat: PBRMaterial | null = null;
   private meshTotal = 0;
   private vertTotal = 0;
 
@@ -108,10 +110,13 @@ export class CityRenderer {
       }
       const [tr, tg, tb] = p.tint === undefined ? [1, 1, 1] : hexLinear(p.tint);
       for (const part of geo) {
-        const key = `${part.material.uniqueId}|${cast ? 1 : 0}|${near ? 1 : 0}`;
+        // plain single-colour materials share one white material, the colour moves into the vertex colours (one draw instead of one per colour)
+        const flat = flatColor(part.material);
+        const key = `${flat ? 'flat' : part.material.uniqueId}|${cast ? 1 : 0}|${near ? 1 : 0}`;
         let s = a.solid.get(key);
-        if (!s) a.solid.set(key, (s = { b: new MergeBucket(), mat: part.material, cast, near }));
-        s.b.add(part, _m, tr, tg, tb);
+        if (!s) a.solid.set(key, (s = { b: new MergeBucket(), mat: flat ? this.flatMaterial() : part.material, cast, near }));
+        if (flat) s.b.add(part, _m, tr * flat.r, tg * flat.g, tb * flat.b);
+        else s.b.add(part, _m, tr, tg, tb);
       }
       if (p.assetId.startsWith('city.building')) {
         let r = panes.get(p.assetId);
@@ -154,6 +159,19 @@ export class CityRenderer {
     }
   }
 
+  private flatMaterial(): PBRMaterial {
+    if (!this.flatMat) {
+      const m = new PBRMaterial('city:flat', this.glow.glowMat.getScene());
+      m.metallic = 0;
+      m.roughness = 0.78;
+      m.environmentIntensity = 1;
+      m.maxSimultaneousLights = 10;
+      m.backFaceCulling = true;
+      this.flatMat = m;
+    }
+    return this.flatMat;
+  }
+
   /** Number of merged static meshes (diagnostics / tests). */
   get batchCount(): number {
     return this.meshTotal;
@@ -183,7 +201,7 @@ export class CityRenderer {
       }
       const ndx = Math.max(c.nx0 - cam.x, 0, cam.x - c.nx1);
       const ndz = Math.max(c.nz0 - cam.z, 0, cam.z - c.nz1);
-      const nearOn = on && ndx * ndx + ndz * ndz < Math.min(r2, NEAR_RADIUS * NEAR_RADIUS);
+      const nearOn = on && ndx * ndx + ndz * ndz < Math.pow(Math.min(NEAR_RADIUS, this.viewRadius * 0.6), 2);
       if (nearOn !== c.nearOn) {
         c.nearOn = nearOn;
         for (const m of c.near) m.setEnabled(nearOn);
@@ -212,4 +230,13 @@ export type { Placement };
 function isFar(id: string, height: number): boolean {
   if (height >= 3.5) return true;
   return /^(city\.building|boat\.|nature\.(tree|suburb_tree|pirate_palm)|prop\.(kk_streetlight|light_|retro_light|q_streetlight|kk_trafficlight|traffic|electricity|kk_watertower))/.test(id);
+}
+
+/** Albedo of a plain opaque PBR material (no textures, emissive, metal or transparency), else null. */
+function flatColor(m: { getClassName(): string }): { r: number; g: number; b: number } | null {
+  if (m.getClassName() !== 'PBRMaterial') return null;
+  const p = m as PBRMaterial;
+  if (p.albedoTexture || p.emissiveTexture || p.bumpTexture || p.metallicTexture || p.reflectivityTexture || p.opacityTexture || p.unlit) return null;
+  if (p.alpha < 1 || (p.metallic ?? 0) > 0.05 || p.emissiveColor.r + p.emissiveColor.g + p.emissiveColor.b > 0.01 || p.twoSidedLighting || !p.backFaceCulling) return null;
+  return { r: p.albedoColor.r, g: p.albedoColor.g, b: p.albedoColor.b };
 }
