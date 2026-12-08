@@ -30,7 +30,8 @@
 | M2 | Assets round 2: 99 rows in assets.r2.gen.ts, HDRIs, PBR textures, voxel Tim Tim (REJECTED) | ✅ done |
 | M2b | Smooth rigged cats (J-Toastie CC-BY 3.0, re-rigged + painted): Tim Tim glTF, 8 citizen cats, bulldog cop | ✅ done, verified — Tim Tim glTF APPROVED by user 2026-12-07 (polish pass running: ears, finer stripes, whiskers, shorter neck); Babylon uses it |
 | M3a | Babylon boot behind `?engine=babylon`: city from CityLayout, camera, lighting/HDRI/shadows/post, ocean, glTF Tim Tim | ✅ done, verified (babylon e2e 17/19 — traffic stub; draw calls high 220–419, low 95–220 over budget; looks flat: brown ground, black buildings at night, no neon) |
-| M3c | Babylon art + perf pass: ground/sidewalk materials, district dressing density, night emissive windows/neon + GlowLayer + clustered lights, exposure/IBL fixes, static merge per chunk/material to hit budgets | 🔄 running |
+| M3c | Babylon art + perf: ground/kerbs/crosswalks, roadside dressing, night glow/neon/lamp pools, clustered lights, .env IBL, per-chunk merges | ✅ done, verified (draw calls high 140–250, low 79–142 — all within budget; e2e 20/20) |
+| M5 | Polish backlog: floating orange sign/box asset above streets, docks read as pink plaza (needs dock dressing, no lawn rule), parked cars along kerbs, far-chunk LOD, window-glow coverage, driver visible in car, phone perf pass on a real device | ⏳ proposed |
 | M3b | Babylon views: traffic (TrafficFleet, carjack), cars, bulldog cops, cat citizens + crowd LOD, Tinkers, rats, Gloomites, Lumo, bombs, weapons, pickups, props; GameWorld interface | ✅ done, verified (babylon e2e 20/20; three 19/19 excl. draw-call; high draw calls 528–637 → M3c) |
 | M4 | Cut-over: Babylon only, three + legacy world deleted (62 files, ~8.5k LOC), Credits panel, Vite chunks | ✅ done, verified (e2e 20/20 babylon; tsc/vitest green; no `three` in src or deps) |
 
