@@ -1,8 +1,8 @@
-import { BEACH_DEPTH, DISTRICT_SPLIT, GRID, HALF, ISLAND_HALF, QUAY_Z0, QUAY_Z1, ROAD_LINES, SIDEWALK_OFFSET, TILE } from '../../core/constants';
+import { BEACH_DEPTH, DISTRICT_SPLIT, GRID, HALF, ISLAND_HALF, QUAY_Z0, QUAY_Z1, ROAD_HALF_W, ROAD_LINES, SIDEWALK_OFFSET, TILE } from '../../core/constants';
 import type { Vec3 } from '../../core/math';
 import { assetByIdAll as assetById, type AssetDef } from '../../data/assets';
 import type { ColliderKind } from '../../systems/CollisionSystem';
-import { TINTS } from './palettes';
+import { PAINTS, TINTS } from './palettes';
 import { seeded } from './rng';
 import type { CityLayout, ClimbRoute, LayoutDistrict, LayoutLight, LayoutRoadTile, LayoutTier, Placement, QuayFitting } from './types';
 
@@ -424,6 +424,63 @@ export function buildCityLayout(seed: number, tier: LayoutTier): CityLayout {
           }
         }
         if (d === 'docks' && rd() < 0.3 * dens) { const [x, z] = at(rd() * 10 - 5, 8.8); side(pick2(['dock.crate', 'dock.crate_bottles', 'dock.cargo_pile_a']), x, z, rd() * 6.28, 1); }
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ parked cars (every district except the beach)
+  const rp = seeded((seed ^ 0xca5b0ca5) >>> 0);
+  const pickp = <T>(a: readonly T[]): T => a[Math.floor(rp() * a.length)] as T;
+  /** Round-1/2 car models whose body material is a plain colour (safe to paint); other models keep their own colours. */
+  const PAINTABLE = new Set(['veh.car_q', 'veh.car_q2', 'veh.sports_a', 'veh.sports_b', 'veh.suv_q']);
+  const parkedCars = ['veh.car_q', 'veh.car_q2', 'veh.car_q', 'veh.sports_a', 'veh.sports_b', 'veh.suv_q', 'veh.suv_q', 'veh.hatchback_sports', 'veh.sedan', 'veh.kk_taxi'];
+  const parkedWork = ['veh.truck_q', 'veh.pickup', 'veh.delivery', 'veh.van'];
+  /** Centre of a parked car: wholly on the raised pavement beside the asphalt (lateral = ROAD_HALF_W + 0.75, car half-width <= 1.2). */
+  const PARK_LAT = ROAD_HALF_W + 1.0;
+  /** True when (x, z) is on the raised pavement of a straight road tile (beside the asphalt strip). */
+  const onPavement = (x: number, z: number): boolean => {
+    const tc = tileOf(x);
+    const tr = tileOf(z);
+    if (!isRoad(tc, tr)) return false;
+    const o = roadAt(tc, tr);
+    if (o[0] && o[2] && !o[1] && !o[3]) return Math.abs(x - tileX(tc)) > ROAD_HALF_W;
+    if (o[1] && o[3] && !o[0] && !o[2]) return Math.abs(z - tileZ(tr)) > ROAD_HALF_W;
+    return false;
+  };
+  const nearSpawn = (x: number, z: number): boolean => Math.hypot(x - (tileX(5) - 7), z - (tileZ(6) + 5)) < 9;
+  for (let r = 0; r < GRID; r++) {
+    for (let c = 0; c < GRID; c++) {
+      if (!isRoad(c, r)) continue;
+      const open = roadAt(c, r);
+      const ns = open[0] && open[2] && !open[1] && !open[3];
+      const ew = open[1] && open[3] && !open[0] && !open[2];
+      const d = districtOfTile(c, r);
+      if ((!ns && !ew) || !(slabKinds as readonly string[]).includes(d)) continue;
+      const cx = tileX(c);
+      const cz = tileZ(r);
+      for (const sd of [-1, 1]) {
+        for (const t of [-6.2, 0.3, 6.6]) {
+          if (rp() > dens * dens * 0.9 + 0.05) continue; // far fewer on low, so the tier difference survives the geometry rejections
+          for (let attempt = 0; attempt < 3; attempt++) {
+            const jt = t + (rp() - 0.5) * (attempt === 0 ? 1.2 : 3.4);
+            const x = ns ? cx + sd * PARK_LAT : cx + jt;
+            const z = ns ? cz + jt : cz + sd * PARK_LAT;
+            const id = d === 'docks' && rp() < 0.4 ? pickp(parkedWork) : pickp(parkedCars);
+            const yaw = ns ? (rp() < 0.5 ? 0 : Math.PI) : (rp() < 0.5 ? Math.PI / 2 : -Math.PI / 2);
+            const def = assetById(id);
+            const fp = def ? footprintOf(def, x, z, yaw, 1) : null;
+            if (!fp || nearSpawn(x, z)) continue;
+            const hw = ns ? (fp.max.x - fp.min.x) / 2 : (fp.max.z - fp.min.z) / 2;
+            if (hw > 1.25) continue;
+            // the whole footprint must stand on the pavement and clear of every earlier collider
+            const corners: [number, number][] = [[fp.min.x, fp.min.z], [fp.max.x, fp.max.z], [fp.min.x, fp.max.z], [fp.max.x, fp.min.z]];
+            if (corners.some(([qx, qz]) => !onPavement(qx, qz))) continue;
+            if (placements.some((q) => q.collider && fp.min.x < q.collider.max.x + 0.3 && fp.max.x > q.collider.min.x - 0.3 && fp.min.z < q.collider.max.z + 0.3 && fp.max.z > q.collider.min.z - 0.3)) continue;
+            const p = side(id, x, z, yaw, 1, { col: 'box' });
+            if (p && PAINTABLE.has(id)) p.tint = pickp(PAINTS);
+            break;
+          }
+        }
       }
     }
   }

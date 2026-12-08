@@ -79,7 +79,7 @@ describe('buildCityLayout', () => {
   });
 
   it('keeps counts within budget per district and groups statics into instanced batches', () => {
-    const budget: Record<LayoutTier, number> = { low: 3300, medium: 3900, high: 4400 };
+    const budget: Record<LayoutTier, number> = { low: 3300, medium: 3900, high: 4800 };
     for (const t of tiers) {
       const l = layouts[t];
       expect(l.placements.length).toBeLessThan(budget[t]);
@@ -184,4 +184,25 @@ describe('Rustwater Docks reads as an industrial port (M5)', () => {
     expect(l.quay.filter((f) => f.kind === 'cleat').length).toBeGreaterThan(15);
     expect(l.quay.filter((f) => f.kind === 'pier').length).toBeGreaterThanOrEqual(3);
   });
+});
+
+describe('parked cars (M5)', () => {
+  const cars = (l: ReturnType<typeof buildCityLayout>) => l.placements.filter((p) => p.assetId.startsWith('veh.') && p.pos.y >= 0.15 && p.pos.y < 0.2 && p.collider && !p.hanging && p.pos.z === p.pos.z && /car_q|sports|suv|sedan|kk_taxi|truck_q|pickup|delivery|van/.test(p.assetId));
+  it('line the kerbs of every district except the beach, entirely on the pavement and never overlapping other colliders', () => {
+    const l = layouts.high;
+    const cs = cars(l);
+    expect(cs.length).toBeGreaterThan(40);
+    for (const d of ['downtown', 'warrens', 'heights', 'docks'] as const) expect(cs.filter((p) => p.district === d).length, d).toBeGreaterThan(3);
+    expect(cs.some((p) => p.district === 'beach')).toBe(false);
+    for (const p of cs) {
+      const c = p.collider!;
+      for (const [x, z] of [[c.min.x, c.min.z], [c.max.x, c.max.z], [c.min.x, c.max.z], [c.max.x, c.min.z]] as const) expect(plan.onSlab(x, z), `${p.assetId} corner ${x.toFixed(1)},${z.toFixed(1)}`).toBe(true);
+      for (const q of l.placements) {
+        if (q === p || !q.collider) continue;
+        const o = q.collider;
+        expect(c.min.x < o.max.x && c.max.x > o.min.x && c.min.z < o.max.z && c.max.z > o.min.z && c.min.y < o.max.y && c.max.y > o.min.y, `${p.assetId} overlaps ${q.assetId}`).toBe(false);
+      }
+    }
+  });
+  it('are sparser on the low tier', () => expect(cars(layouts.low).length).toBeLessThan(cars(layouts.high).length));
 });
